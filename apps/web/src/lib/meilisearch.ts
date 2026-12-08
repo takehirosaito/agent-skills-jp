@@ -26,6 +26,29 @@ const EXCLUDE_HIDDEN = [
   "is_chinese_leak != true",
 ];
 
+// 一覧・カードで使う項目。本文（content_full / content_full_ja）は1件で数十KBあるので、
+// 一覧の問い合わせでは取らない。
+const CARD_FIELDS = [
+  "id",
+  "slug",
+  "name",
+  "description_ja",
+  "description_original",
+  "category",
+  "vendor",
+  "author",
+  "repo_name",
+  "repo_url",
+  "raw_url",
+  "github_stars",
+  "quality_score",
+  "last_updated",
+  "license",
+  "language_original",
+  "is_original",
+  "is_featured",
+];
+
 export type Skill = {
   id: string;
   slug: string;
@@ -180,11 +203,13 @@ export async function getFeaturedSkills(limit: number) {
         filter: ["is_original = true", ...EXCLUDE_HIDDEN],
         sort: ["quality_score:desc"],
         limit,
+        attributesToRetrieve: CARD_FIELDS,
       }),
       index.search("", {
         filter: ["is_original != true", ...EXCLUDE_HIDDEN],
         sort: ["quality_score:desc"],
         limit,
+        attributesToRetrieve: CARD_FIELDS,
       }),
     ]);
     const merged = [
@@ -212,6 +237,7 @@ export async function getAlselEcSkills(): Promise<Skill[]> {
       ],
       sort: ["quality_score:desc"],
       limit: 200,
+      attributesToRetrieve: CARD_FIELDS,
     });
     return result.hits as unknown as Skill[];
   } catch {
@@ -305,6 +331,7 @@ export async function searchSkills(
       // 全クエリ語必須(lindera で 楽天 が [楽, 天] に分解されて
       // "last" だと「楽」だけで音楽系などにヒットしてしまうのを防ぐ)
       matchingStrategy: "all",
+      attributesToRetrieve: CARD_FIELDS,
       attributesToHighlight: ["name", "description_ja"],
       highlightPreTag: "<mark>",
       highlightPostTag: "</mark>",
@@ -349,11 +376,17 @@ export async function listSkills(opts: {
         : "is_original != true";
       const [originals, rest] = await Promise.all([
         // ALSEL独自スキルは全件（最大200件）先頭にピン留め
-        index.search("", { filter: originalsFilter, sort: [sort], limit: 200 }),
+        index.search("", {
+          filter: originalsFilter,
+          sort: [sort],
+          limit: 200,
+          attributesToRetrieve: CARD_FIELDS,
+        }),
         index.search("", {
           filter: restFilter,
           sort: [sort],
           limit: opts.limit ?? 50,
+          attributesToRetrieve: CARD_FIELDS,
         }),
       ]);
       const merged = [
@@ -372,6 +405,7 @@ export async function listSkills(opts: {
       sort: [sort],
       limit: opts.limit ?? 50,
       offset: opts.offset ?? 0,
+      attributesToRetrieve: CARD_FIELDS,
     });
     return {
       hits: res.hits as unknown as Skill[],
@@ -380,4 +414,81 @@ export async function listSkills(opts: {
   } catch {
     return { hits: [] as Skill[], total: 0 };
   }
+}
+
+/**
+ * 新着スキル。更新日（last_updated）の新しい順。
+ * - scope "original": ALSEL独自スキルだけ（更新日はスキルを公開・改訂した日）
+ * - scope "all": 全体（収集スキルの更新日は、原本リポジトリの最終更新日）
+ * 更新日が入っていないスキルは Meilisearch の並べ替えで末尾に回るので、先頭の N 件には出ない。
+ */
+export async function getNewSkills(opts: {
+  scope: "original" | "all";
+  limit: number;
+}): Promise<Skill[]> {
+  try {
+    const res = await index.search("", {
+      filter:
+        opts.scope === "original"
+          ? ["is_original = true", ...EXCLUDE_HIDDEN]
+          : EXCLUDE_HIDDEN,
+      sort: ["last_updated:desc", "quality_score:desc"],
+      limit: opts.limit,
+      attributesToRetrieve: CARD_FIELDS,
+    });
+    return (res.hits as unknown as Skill[]).filter((s) => !!s.last_updated);
+  } catch {
+    return [] as Skill[];
+  }
+}
+
+/** sitemap 用。表示対象の全スキルの slug と更新日だけを取る。 */
+export async function listSkillUrls(): Promise<
+  { slug: string; last_updated: string | null }[]
+> {
+  const PAGE = 1000;
+  const HARD_CAP = 50000; // sitemap 1ファイルの上限。超えたら generateSitemaps で分割が要る
+  const out: { slug: string; last_updated: string | null }[] = [];
+  for (let offset = 0; offset < HARD_CAP; offset += PAGE) {
+    const res = await index.search("", {
+      filter: EXCLUDE_HIDDEN,
+      sort: ["quality_score:desc"],
+      limit: PAGE,
+      offset,
+      attributesToRetrieve: ["slug", "last_updated"],
+    });
+    const hits = res.hits as unknown as {
+      slug: string;
+      last_updated?: string | null;
+    }[];
+    for (const h of hits) {
+      out.push({ slug: h.slug, last_updated: h.last_updated ?? null });
+    }
+    if (hits.length < PAGE) break;
+  }
+  return out;
+}
+
+/** カテゴリごとの、いちばん新しい更新日（sitemap の lastModified 用）。無ければ null。 */
+export async function getLatestUpdateByCategory(): Promise<
+  Record<string, string | null>
+> {
+  const entries = await Promise.all(
+    Object.keys(CATEGORY_LABELS).map(async (slug) => {
+      try {
+        const res = await index.search("", {
+          filter: [`category = "${slug}"`, ...EXCLUDE_HIDDEN],
+          sort: ["last_updated:desc"],
+          limit: 1,
+          attributesToRetrieve: ["last_updated"],
+        });
+        const v = (res.hits[0] as { last_updated?: string } | undefined)
+          ?.last_updated;
+        return [slug, v ?? null] as const;
+      } catch {
+        return [slug, null] as const;
+      }
+    }),
+  );
+  return Object.fromEntries(entries);
 }

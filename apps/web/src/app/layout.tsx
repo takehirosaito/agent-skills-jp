@@ -41,6 +41,11 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     alternates: {
       canonical: "/",
+      types: {
+        "application/rss+xml": [
+          { url: "/feed.xml", title: "ALSEL独自スキルの新着" },
+        ],
+      },
     },
     openGraph: {
       title: SITE_DEFAULT_TITLE,
@@ -132,6 +137,9 @@ export default async function RootLayout({
               <Link href="/category" className="hover:text-slate-900">
                 カテゴリ
               </Link>
+              <Link href="/new" className="hover:text-slate-900">
+                新着
+              </Link>
               <Link href="/about" className="hover:text-slate-900">
                 About
               </Link>
@@ -169,6 +177,9 @@ export default async function RootLayout({
                 </Link>
                 <Link href="/directory" className="hover:text-slate-900">
                   全スキル一覧
+                </Link>
+                <Link href="/new" className="hover:text-slate-900">
+                  新着スキル
                 </Link>
                 <Link href="/why" className="hover:text-slate-900">
                   Agent Skills by ALSEL を選ぶ理由

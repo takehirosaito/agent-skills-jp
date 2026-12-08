@@ -1,62 +1,91 @@
 import type { MetadataRoute } from "next";
-import { listSkills, CATEGORY_LABELS } from "@/lib/meilisearch";
+import {
+  CATEGORY_LABELS,
+  getLatestUpdateByCategory,
+  getStats,
+  listSkillUrls,
+} from "@/lib/meilisearch";
+import { SITE_URL } from "@/lib/seo";
 
-const SITE = "https://agent-skills.jp";
+// 1時間ごとに作り直す（スキルの追加・削除が遅くとも1時間で反映される）
+export const revalidate = 3600;
+
+// lastModified の方針:
+// - 分かっている日付だけを出す。分からないものは省く（生成時刻で埋めない）。
+// - データで中身が変わるページ（トップ・一覧・新着・カテゴリ）は、収録スキルの最新の更新日。
+// - 個別スキルは、そのスキルの更新日（last_updated）。入っていなければ省く。
+// - 文章だけのページ（About・規約など）は省く。
+
+function toDate(iso: string | null | undefined): Date | undefined {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // 静的ページ
-  const staticUrls: MetadataRoute.Sitemap = [
-    "",
-    "/directory",
-    "/submit",
-    "/about",
-    "/why",
-    "/reports/launch",
-  ].map((p) => ({
-    url: `${SITE}${p}`,
+  const [stats, latestByCategory] = await Promise.all([
+    getStats(),
+    getLatestUpdateByCategory().catch(() => ({}) as Record<string, string | null>),
+  ]);
+  const latest = toDate(stats.lastUpdated);
+
+  // データで中身が変わるページ
+  const dataPages: MetadataRoute.Sitemap = [
+    { path: "", priority: 1.0 },
+    { path: "/directory", priority: 0.7 },
+    { path: "/category", priority: 0.7 },
+    { path: "/new", priority: 0.7 },
+    { path: "/new/all", priority: 0.6 },
+    { path: "/alsel-ec-skills", priority: 0.7 },
+  ].map(({ path, priority }) => ({
+    url: `${SITE_URL}${path}`,
     changeFrequency: "daily" as const,
-    priority: p === "" ? 1.0 : 0.7,
-    lastModified: new Date(),
+    priority,
+    ...(latest ? { lastModified: latest } : {}),
+  }));
+
+  // 文章だけのページ（更新日を持たないので lastModified は出さない）
+  const textPages: MetadataRoute.Sitemap = [
+    "/find-skills",
+    "/why",
+    "/about",
+    "/submit",
+    "/reports/launch",
+  ].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
   }));
 
   // カテゴリページ
   const categoryUrls: MetadataRoute.Sitemap = Object.keys(CATEGORY_LABELS).map(
-    (slug) => ({
-      url: `${SITE}/category/${slug}`,
-      changeFrequency: "daily" as const,
-      priority: 0.6,
-      lastModified: new Date(),
-    }),
+    (slug) => {
+      const lm = toDate(latestByCategory[slug]);
+      return {
+        url: `${SITE_URL}/category/${slug}`,
+        changeFrequency: "daily" as const,
+        priority: 0.6,
+        ...(lm ? { lastModified: lm } : {}),
+      };
+    },
   );
 
   // 個別スキルページ
-  // Meilisearch 側 pagination.maxTotalHits は 50000 まで開放済み
-  // (packages/pipeline/07_index.py)。Google sitemap の上限も 50000 URL/file
-  // なので、それを安全側の上限として走査する。これを超える規模になったら
-  // generateSitemaps による分割が必要。
-  const SKILL_URL_HARD_CAP = 50000;
-  const skillUrls: MetadataRoute.Sitemap = [];
+  let skillUrls: MetadataRoute.Sitemap = [];
   try {
-    const PAGE = 1000;
-    for (let offset = 0; offset < SKILL_URL_HARD_CAP; offset += PAGE) {
-      const r = await listSkills({
-        limit: PAGE,
-        offset,
-        pinOriginals: false,
-      });
-      for (const s of r.hits) {
-        skillUrls.push({
-          url: `${SITE}/skill/${s.slug}`,
-          changeFrequency: "weekly",
-          priority: 0.5,
-          lastModified: s.last_updated ? new Date(s.last_updated) : new Date(),
-        });
-      }
-      if (r.hits.length < PAGE) break;
-    }
+    const skills = await listSkillUrls();
+    skillUrls = skills.map((s) => {
+      const lm = toDate(s.last_updated);
+      return {
+        url: `${SITE_URL}/skill/${s.slug}`,
+        changeFrequency: "weekly" as const,
+        priority: 0.5,
+        ...(lm ? { lastModified: lm } : {}),
+      };
+    });
   } catch {
-    // sitemap 生成失敗時は静的のみ
+    // 取得に失敗したときは、スキル以外のページだけ返す
   }
 
-  return [...staticUrls, ...categoryUrls, ...skillUrls];
+  return [...dataPages, ...textPages, ...categoryUrls, ...skillUrls];
 }

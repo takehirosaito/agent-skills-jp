@@ -1,8 +1,17 @@
 import Link from "next/link";
 import type { Skill } from "@/lib/meilisearch";
 import { CATEGORY_LABELS, VENDOR_LABELS } from "@/lib/meilisearch";
+import { formatDateJa, isoDateJst } from "@/lib/format";
 
-export function SkillCard({ skill }: { skill: Skill }) {
+export function SkillCard({
+  skill,
+  showDate = false,
+}: {
+  skill: Skill;
+  /** 更新日を出す（新着一覧など） */
+  showDate?: boolean;
+}) {
+  const dateLabel = showDate ? formatDateJa(skill.last_updated) : null;
   return (
     <Link
       href={`/skill/${skill.slug}`}
@@ -41,7 +50,14 @@ export function SkillCard({ skill }: { skill: Skill }) {
       <p className="text-sm text-slate-600 line-clamp-3">
         {skill.description_ja || skill.description_original}
       </p>
-      <div className="mt-3 text-xs text-slate-500">by {skill.author}</div>
+      <div className="mt-3 text-xs text-slate-500 flex items-center justify-between gap-2">
+        <span>by {skill.author}</span>
+        {dateLabel && (
+          <time dateTime={isoDateJst(skill.last_updated) ?? undefined}>
+            更新 {dateLabel}
+          </time>
+        )}
+      </div>
     </Link>
   );
 }

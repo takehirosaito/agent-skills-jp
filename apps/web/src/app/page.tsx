@@ -8,6 +8,7 @@ import {
   getFeaturedSkills,
   getCategories,
   getAlselEcSkills,
+  getNewSkills,
   VENDOR_LABELS,
 } from "@/lib/meilisearch";
 import {
@@ -29,7 +30,14 @@ export async function generateMetadata(): Promise<Metadata> {
     // トップは title.template を適用させないため absolute を使う
     title: { absolute: SITE_DEFAULT_TITLE },
     description,
-    alternates: { canonical: canonical("/") },
+    alternates: {
+      canonical: canonical("/"),
+      types: {
+        "application/rss+xml": [
+          { url: canonical("/feed.xml"), title: "ALSEL独自スキルの新着" },
+        ],
+      },
+    },
     openGraph: {
       title: SITE_DEFAULT_TITLE,
       description,
@@ -47,12 +55,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [stats, featured, categories, alselEc] = await Promise.all([
-    getStats(),
-    getFeaturedSkills(12),
-    getCategories(),
-    getAlselEcSkills(),
-  ]);
+  const [stats, featured, categories, alselEc, newOriginals] =
+    await Promise.all([
+      getStats(),
+      getFeaturedSkills(12),
+      getCategories(),
+      getAlselEcSkills(),
+      getNewSkills({ scope: "original", limit: 9 }),
+    ]);
 
   // ALSEL EC スキルをカテゴリ別に件数集計
   const alselEcCounts: Record<AlselEcCategoryId, number> = {
@@ -343,6 +353,38 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* 新着スキル（ALSEL独自の新しい順） */}
+      {newOriginals.length > 0 && (
+        <section className="py-10 px-6">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-baseline justify-between mb-6 gap-4 flex-wrap">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold">新着スキル</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  ALSEL独自スキルを、更新日の新しい順に表示しています。
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-sm">
+                <a
+                  href="/feed.xml"
+                  className="text-slate-500 hover:text-slate-900 hover:underline"
+                >
+                  RSS
+                </a>
+                <Link href="/new" className="text-blue-600 hover:underline">
+                  新着をすべて見る →
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {newOriginals.map((skill) => (
+                <SkillCard key={skill.id} skill={skill} showDate />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* カテゴリ */}
       <section className="py-8 px-6">
