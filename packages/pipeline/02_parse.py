@@ -12,7 +12,7 @@ import re
 import uuid
 from pathlib import Path
 
-from config import DATA_DIR, is_excluded_repo
+from config import DATA_DIR, is_excluded_repo, is_excluded_skill
 
 INPUT_FILE = DATA_DIR / "raw_skills.jsonl"
 OUTPUT_FILE = DATA_DIR / "parsed_skills.jsonl"
@@ -115,6 +115,8 @@ def normalize(raw: dict) -> dict | None:
     if is_excluded_repo(repo_name):
         return None
     path = raw["path"]
+    if is_excluded_skill(repo_name, path):
+        return None
     author = repo_name.split("/")[0]
 
     return {

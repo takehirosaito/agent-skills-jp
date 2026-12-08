@@ -15,7 +15,7 @@ from pathlib import Path
 
 import meilisearch
 
-from config import DATA_DIR, is_excluded_repo
+from config import DATA_DIR, is_excluded_repo, is_excluded_skill
 from translation_check import check as check_translation, is_target as is_translation_target
 
 # 量産テンプレ description のパターン (Auto-activating skill for ... / Triggers on: ... 系)。
@@ -281,6 +281,10 @@ def main():
             if is_excluded_repo(skill.get("repo_name"), skill.get("repo_url")):
                 excluded += 1
                 continue
+            # 個別の除外スキル(excluded_skills.txt)も同じ
+            if is_excluded_skill(skill.get("repo_name") or skill.get("repo_url"), skill.get("repo_path")):
+                excluded += 1
+                continue
             # Meilisearchに不要なフィールドを削除(content_full は displayedAttributes として残す)
             skill.pop("frontmatter", None)
             skill.pop("mirrors", None)
@@ -309,7 +313,7 @@ def main():
         print(f"ALSEL 独自スキル: {added}件 を追加")
 
     if excluded:
-        print(f"除外リポジトリ: {excluded}件 を投入対象から外しました")
+        print(f"除外リポジトリ・除外スキル: {excluded}件 を投入対象から外しました")
     print(f"投入対象: {len(docs)}件")
 
     # バッチ投入(1000件ずつ)

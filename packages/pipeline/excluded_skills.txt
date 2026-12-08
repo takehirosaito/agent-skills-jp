@@ -1,0 +1,16 @@
+# 収集・投入から除外する個別のスキル（1行に「owner/repo パス」。# 以降はコメント）
+#
+# リポジトリごと外すほどではないが、このスキルだけは載せない、というときに使う。
+# 正規化(02)・投入(07) で取り除かれる。追加するときは理由を1行添えること。
+# 既に本番 Meilisearch に入っている分は消えないので、別途
+#   python scripts/site_fix/remove_skills.py --apply
+# で削除する（このファイルに書いたものが対象）。
+
+# 動画・音楽などのダウンローダー系スキル。サイトの掲載方針に合わないため除外（2026-12）
+nordeim/Prompt-Engineering Claude-Skills/skills/video-downloader/SKILL.md
+luizfosc/garimpoai .claude/commands/AIOS/skills-especializadas/video-downloader/SKILL.md
+nymbo/skills music-downloader/SKILL.md
+davila7/claude-code-templates cli-tool/components/skills/media/video-downloader/SKILL.md
+steipete/agent-scripts skills/video-transcript-downloader/SKILL.md
+958877748/skills skills/bilibili-downloader/SKILL.md
+daymade/claude-code-skills youtube-downloader/SKILL.md

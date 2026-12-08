@@ -56,3 +56,30 @@ EXCLUDED_REPOS = load_excluded_repos()
 def is_excluded_repo(*values: str | None) -> bool:
     """repo_name / repo_url のどれかが除外リストに当たれば True"""
     return any(v and normalize_repo(v) in EXCLUDED_REPOS for v in values)
+
+
+# ============================================================
+# 除外スキル（個別）
+# ============================================================
+# packages/pipeline/excluded_skills.txt に書いた「リポジトリ＋パス」のスキルは、
+# 正規化(02)・投入(07) で取り除く。
+EXCLUDED_SKILLS_FILE = Path(__file__).resolve().parent / "excluded_skills.txt"
+
+
+def load_excluded_skills() -> frozenset[tuple[str, str]]:
+    if not EXCLUDED_SKILLS_FILE.exists():
+        return frozenset()
+    skills = set()
+    for line in EXCLUDED_SKILLS_FILE.read_text(encoding="utf-8").splitlines():
+        parts = line.split("#", 1)[0].split(None, 1)
+        if len(parts) == 2:
+            skills.add((normalize_repo(parts[0]), parts[1].strip().strip("/")))
+    return frozenset(skills)
+
+
+EXCLUDED_SKILLS = load_excluded_skills()
+
+
+def is_excluded_skill(repo: str | None, path: str | None) -> bool:
+    """repo（repo_name か repo_url）とリポジトリ内のパスの組が除外リストに当たれば True"""
+    return bool(repo and path) and (normalize_repo(repo), path.strip().strip("/")) in EXCLUDED_SKILLS

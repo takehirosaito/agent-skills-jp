@@ -143,7 +143,7 @@ frontmatter で指定できる項目（どれも省略可）:
 2026-06 までに投入したスキルの日付は `packages/pipeline/originals_dates.json` に固定してあり、入れ直しても動かない。
 組み立ての中身は `packages/pipeline/originals.py`（`09_alsel_originals.py` と `scripts/ingest_originals.py` はその入口）。
 
-収集から外したいリポジトリは `packages/pipeline/excluded_repos.txt` に書く。
+収集から外したいリポジトリは `packages/pipeline/excluded_repos.txt` に書く。リポジトリごとではなく 1 つのスキルだけ外したいときは `packages/pipeline/excluded_skills.txt` に「owner/repo パス」で書く（本番に入っている分は `scripts/site_fix/remove_skills.py --apply` で消す）。
 
 ## 検索 API
 
