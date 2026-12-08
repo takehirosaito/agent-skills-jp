@@ -22,6 +22,27 @@ function isMailOrTel(href: string): boolean {
   return /^(mailto:|tel:)/i.test(href);
 }
 
+// SKILL.md 本文の見出しを1段下げて描画する（# → h2、## → h3 … ###### は h6 のまま）。
+// ページの h1 はスキル名の1つだけにするため。本文の「# タイトル」を h1 のまま出すと h1 が2つになる。
+// 見た目の大きさは typography（prose）の h2〜h6 の指定にそのまま従う。
+type HeadingProps = React.ComponentPropsWithoutRef<"h2"> & { node?: unknown };
+
+function demoted(Tag: "h2" | "h3" | "h4" | "h5" | "h6") {
+  return function DemotedHeading({ node: _node, ...rest }: HeadingProps) {
+    void _node;
+    return <Tag {...rest} />;
+  };
+}
+
+const DEMOTED_HEADINGS = {
+  h1: demoted("h2"),
+  h2: demoted("h3"),
+  h3: demoted("h4"),
+  h4: demoted("h5"),
+  h5: demoted("h6"),
+  h6: demoted("h6"),
+};
+
 export function MarkdownView({ content }: { content: string }) {
   return (
     <div className="prose prose-slate max-w-none prose-headings:scroll-mt-20 prose-code:before:content-none prose-code:after:content-none prose-pre:bg-slate-900 prose-pre:text-slate-100">
@@ -29,6 +50,7 @@ export function MarkdownView({ content }: { content: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[rehypeHighlight]}
         components={{
+          ...DEMOTED_HEADINGS,
           a: ({ href, children, node: _node, ...rest }) => {
             void _node;
             const h = href ?? "";

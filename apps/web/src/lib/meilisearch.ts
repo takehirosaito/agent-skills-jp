@@ -257,24 +257,100 @@ export async function getSkillBySlug(slug: string) {
   }
 }
 
+// 関連スキルを選ぶときに、語として弱い（どのスキルにも出てくる）ものは検索語から外す
+const RELATED_STOP_WORDS = new Set([
+  "skill", "skills", "agent", "agents", "ai", "the", "for", "and", "with",
+  "to", "of", "a", "an", "in", "on", "by", "use", "using", "jp",
+]);
+
+/** slug から検索語を作る。末尾の衝突回避用ハッシュ（-a1b2c3）と数字だけの語は落とす。 */
+export function relatedTermsFromSlug(slug: string): string[] {
+  return slug
+    .replace(/-[0-9a-f]{6}$/, "")
+    .split(/[-_\s]+/)
+    .filter((t) => t && !RELATED_STOP_WORDS.has(t) && !/^\d+$/.test(t));
+}
+
+// 検索の一致度（Meilisearch の _rankingScore、0〜1）がこれ未満のものは「関連」に入れない。
+// 実データで確かめた目安: 0.3 未満は語が1つかすった程度で、内容は無関係なことが多い。
+const RELATED_MIN_SCORE_SAME_CATEGORY = 0.3;
+// 別カテゴリから補うときは、より厳しくする（語のほとんどが一致するものだけ）。
+const RELATED_MIN_SCORE_OTHER_CATEGORY = 0.6;
+
+export type RelatedSkills = {
+  /** 語の近さで選んだ関連スキル */
+  related: Skill[];
+  /** 関連が少ないときに並べる、同じカテゴリの品質スコア上位 */
+  sameCategory: Skill[];
+};
+
+/**
+ * 関連スキルを選ぶ。
+ * 1. 同じカテゴリの中で、スキル名（slug）の語が近いもの（一致度の高い順）。
+ * 2. 足りなければ、別カテゴリから語がよく一致するもので補う。
+ * 3. それでも min 件に届かないときは、同じカテゴリの品質スコア上位を別枠（sameCategory）で返す。
+ *    関連の枠に、語の近くないスキルを混ぜることはしない。
+ */
 export async function getRelatedSkills(
-  category: string,
-  excludeId: string,
+  skill: Pick<Skill, "id" | "slug" | "category">,
   limit: number,
-) {
+  min = 3,
+): Promise<RelatedSkills> {
+  const terms = relatedTermsFromSlug(skill.slug);
+  const notSelf = `id != "${skill.id}"`;
+  const related: Skill[] = [];
+  const seen = new Set<string>([skill.id]);
+
+  type Scored = Skill & { _rankingScore?: number };
+  const pick = (hits: Scored[], minScore: number) => {
+    for (const h of hits) {
+      if (related.length >= limit) break;
+      if (seen.has(h.id) || (h._rankingScore ?? 0) < minScore) continue;
+      seen.add(h.id);
+      related.push(h);
+    }
+  };
+
   try {
-    const res = await index.search("", {
-      filter: [
-        `category = "${category}"`,
-        `id != "${excludeId}"`,
-        ...EXCLUDE_HIDDEN,
-      ],
-      sort: ["quality_score:desc"],
-      limit,
-    });
-    return res.hits as unknown as Skill[];
+    if (terms.length > 0) {
+      const q = terms.join(" ");
+      const base = {
+        limit: limit * 2,
+        matchingStrategy: "last" as const,
+        showRankingScore: true,
+        attributesToSearchOn: ["name", "description_ja", "description_original"],
+        attributesToRetrieve: CARD_FIELDS,
+      };
+      const same = await index.search(q, {
+        ...base,
+        filter: [`category = "${skill.category}"`, notSelf, ...EXCLUDE_HIDDEN],
+      });
+      pick(same.hits as unknown as Scored[], RELATED_MIN_SCORE_SAME_CATEGORY);
+
+      if (related.length < limit) {
+        const other = await index.search(q, {
+          ...base,
+          filter: [`category != "${skill.category}"`, notSelf, ...EXCLUDE_HIDDEN],
+        });
+        pick(other.hits as unknown as Scored[], RELATED_MIN_SCORE_OTHER_CATEGORY);
+      }
+    }
+
+    let sameCategory: Skill[] = [];
+    if (related.length < min) {
+      const res = await index.search("", {
+        filter: [`category = "${skill.category}"`, notSelf, ...EXCLUDE_HIDDEN],
+        sort: ["quality_score:desc", "github_stars:desc"],
+        limit: limit + related.length,
+        attributesToRetrieve: CARD_FIELDS,
+      });
+      sameCategory = (res.hits as unknown as Skill[])
+        .filter((h) => !seen.has(h.id))
+        .slice(0, limit - related.length);
+    }
+    return { related, sameCategory };
   } catch {
-    return [] as Skill[];
+    return { related, sameCategory: [] };
   }
 }
 
