@@ -1,0 +1,10 @@
+# 収集・投入から除外する GitHub リポジトリ（1行に owner/repo または URL。# 以降はコメント）
+#
+# ここに書いたリポジトリは、収集(01)・正規化(02)・投入(07)・索引公開(11) のすべてで
+# 取り除かれる。追加するときは理由を1行添えること。
+# 既に本番 Meilisearch に入っている分は消えないので、別途
+#   python scripts/site_fix/remove_repo.py https://github.com/<owner>/<repo> --apply
+# で削除する。
+
+# 動画・画像などのダウンローダー系スキルの量産リポジトリ。サイトの掲載方針に合わないため除外（2026-12）
+serpdownloaders/skills

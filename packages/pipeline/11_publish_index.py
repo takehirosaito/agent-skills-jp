@@ -17,7 +17,11 @@ import datetime
 import json
 import os
 import pathlib
+import sys
 import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from config import is_excluded_repo  # noqa: E402
 
 
 MEILI_URL = os.environ.get("PROD_MEILI_HOST") or os.environ.get("MEILI_URL", "http://localhost:7700")
@@ -63,6 +67,11 @@ def fetch_all():
 
 def main():
     hits = fetch_all()
+    # 除外リポジトリが本番に残っていた場合に備えた二重の網。残っていれば知らせる。
+    leaked = [h for h in hits if is_excluded_repo(h.get("repo_url"))]
+    if leaked:
+        print(f"警告: 除外リポジトリのスキルが本番に {len(leaked)} 件残っています（索引には含めません）")
+        hits = [h for h in hits if not is_excluded_repo(h.get("repo_url"))]
     print(f"対象: {len(hits)} 件")
 
     items = []

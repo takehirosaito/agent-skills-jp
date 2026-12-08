@@ -15,7 +15,7 @@ from pathlib import Path
 
 import meilisearch
 
-from config import DATA_DIR
+from config import DATA_DIR, is_excluded_repo
 
 # 量産テンプレ description のパターン (Auto-activating skill for ... / Triggers on: ... 系)。
 # 該当する skill は is_template=True に分類し、Web 側でデフォルト除外する。
@@ -252,11 +252,16 @@ def main():
 
     # データ読み込み
     docs = []
+    excluded = 0
     with INPUT_FILE.open(encoding="utf-8") as f:
         for line in f:
             try:
                 skill = json.loads(line)
             except json.JSONDecodeError:
+                continue
+            # 除外リポジトリ(excluded_repos.txt)は、過去に収集済みのデータに残っていても投入しない
+            if is_excluded_repo(skill.get("repo_name"), skill.get("repo_url")):
+                excluded += 1
                 continue
             # Meilisearchに不要なフィールドを削除(content_full は displayedAttributes として残す)
             skill.pop("frontmatter", None)
@@ -279,6 +284,8 @@ def main():
                     continue
         print(f"ALSEL 独自スキル: {added}件 を追加")
 
+    if excluded:
+        print(f"除外リポジトリ: {excluded}件 を投入対象から外しました")
     print(f"投入対象: {len(docs)}件")
 
     # バッチ投入(1000件ずつ)
