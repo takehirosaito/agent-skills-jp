@@ -31,6 +31,7 @@
 - [x] 最終報告（2026-12-08。下の「まとめ」）
 - [x] 段階10 判断を受けての直し（2026-12-08。翻訳の訳し直し・71 件の入れ直し・短い題・クレジット文）
 - [x] 段階11 別リポジトリのダウンローダー 7 件の削除（2026-12-08。依頼者の OK を受けて）
+- [x] 本番反映（2026-12-08。main へマージ・本番の確認・npm 公開）
 
 ---
 
@@ -526,4 +527,22 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 - 確認: 7 件の URL はすべて本番で 404。
 - 再発防止: リポジトリごと外すと他のスキルまで消えるので、個別に外す仕組みを足した。`packages/pipeline/excluded_skills.txt`（「owner/repo パス」）に 7 件を登録し、正規化(02)・投入(07) で取り除く。本番からの削除は `scripts/site_fix/remove_skills.py`。
 - `skills-index.json` を作り直した（10,150 件）。Python テスト 47 本通過。
+
+---
+
+## 本番反映（2026-12-08）
+依頼者の OK を受けて実施。
+
+- PR #13 を main にマージ（マージコミット 0177783）。Vercel の本番デプロイは成功。
+- 本番（agent-skills.jp）で確認したこと:
+  - トップ: 収録 10,150 件。
+  - 題: `/skill/docx-33dc21` →「docx｜Word文書（.docx）の作成・編集・変換」。短い題が使われている。
+  - 訳し直したページ（`/skill/ppt-as-code`）・入れ直したページ（`/skill/marketing-skills-5d562e`）: 注意書きなし・noindex なし。
+  - 直らなかったページ（`/skill/hebrew-writer`）: 注意書きあり・noindex あり。
+  - 削除・非表示にしたページ（vimeo-video-downloader / youtube-downloader / music-downloader / status / loop）: 404。
+  - sitemap のスキル URL: 10,116 件。downloader を含むものは 0 件。
+  - `/new`・`/new/all`・`/feed.xml`・`/ranking`・`/guide/claude-skills-osusume`・`/search?q=pdf`・`/api/search?q=pdf`: 200。
+  - `agent-skills-jp.vercel.app` → `agent-skills.jp` へ 301（トップとスキルページで確認）。
+- npm: Actions から `Publish alsel-find-skills to npm` を手動で 1 回実行し、成功。`alsel-find-skills@0.1.13` が公開された。公開された中身を取り出して確かめた: 内蔵データ 10,150 件、ダウンローダー系 0 件。
+- 残っているもの: 上の「残っている小さいもの」と、段階10 に書いた 3 点（直らなかった 34 件／収集側のシンボリックリンクの扱い／入れ直した 65 件のスター数とスコア）。
 
