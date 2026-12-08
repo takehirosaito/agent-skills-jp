@@ -29,6 +29,9 @@ ${SITE_NAME} は、AIエージェントが「やりたいこと」から最適�
 - [カテゴリ一覧](${SITE_URL}/category): ${categoryCount}カテゴリで絞り込み
 - [find-skills（AIエージェント向け利用ガイド）](${SITE_URL}/find-skills): AIエージェントから本データベースを使うための公式ガイド
 - [${alselEcTitle(alselEcCount)}](${SITE_URL}/alsel-ec-skills): 株式会社ALSELが独自に作成した、EC・楽天・Amazon運用のための実務スキル集
+- [まとめ・ガイド](${SITE_URL}/guide): Agent Skills の解説、Claude・Claude Code・Codex 向けの一覧、職種別の一覧
+- [Agent Skills とは](${SITE_URL}/guide/agent-skills-toha): しくみ、SKILL.md の決まり、対応ツールと置き場所
+- [カテゴリ別ランキング](${SITE_URL}/ranking): カテゴリごとの品質スコア順
 - [スキル登録依頼（Submit）](${SITE_URL}/submit): 新規スキル掲載リクエスト
 - [About](${SITE_URL}/about): 運営方針・収録基準
 - [プライバシーポリシー](${SITE_URL}/privacy)

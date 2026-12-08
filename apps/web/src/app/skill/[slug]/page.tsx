@@ -376,6 +376,33 @@ export default async function SkillPage({ params }: { params: Params }) {
         </section>
       )}
 
+      {/* ランキング・まとめへの案内 */}
+      <nav
+        aria-label="ランキングとまとめ"
+        className="border-t border-slate-200 pt-6 mt-8 text-sm flex flex-wrap gap-x-5 gap-y-2"
+      >
+        {CATEGORY_LABELS[skill.category] && (
+          <Link
+            href={`/ranking/${skill.category}`}
+            className="text-blue-600 hover:underline"
+          >
+            {categoryLabel}のランキング →
+          </Link>
+        )}
+        <Link
+          href={`/category/${skill.category}`}
+          className="text-blue-600 hover:underline"
+        >
+          {categoryLabel}のスキル一覧 →
+        </Link>
+        <Link href="/guide/agent-skills-toha" className="text-blue-600 hover:underline">
+          Agent Skills とは →
+        </Link>
+        <Link href="/guide" className="text-blue-600 hover:underline">
+          まとめ・ガイド →
+        </Link>
+      </nav>
+
       {/* アトリビューション・削除依頼 */}
       <footer className="border-t border-slate-200 mt-12 pt-6 text-xs text-slate-500 leading-relaxed">
         {isOriginal ? (

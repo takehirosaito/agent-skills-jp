@@ -2,6 +2,7 @@
 
 import { Meilisearch } from "meilisearch";
 import { PERMISSIVE_LICENSES } from "./license";
+import { stripCredit } from "./text";
 
 const host =
   process.env.NEXT_PUBLIC_MEILI_HOST ?? "http://127.0.0.1:7700";
@@ -587,4 +588,204 @@ export async function getLatestUpdateByCategory(): Promise<
     }),
   );
   return Object.fromEntries(entries);
+}
+
+// ---------------------------------------------------------------------------
+// まとめページ（/guide, /ranking）用
+// ---------------------------------------------------------------------------
+
+// まとめページに載せる候補の条件（ページの「選び方」に同じ内容を書いている）:
+// - サイトに表示していて、検索エンジン向けに公開しているもの（noindex でない）
+// - 寛容ライセンス（本文をサイトで読める・ダウンロードできる）
+// - ALSEL独自スキルは入れない（品質スコアを機械的に計算していないため。別枠で出す）
+const GUIDE_BASE_FILTER = [
+  ...EXCLUDE_HIDDEN,
+  "noindex != true",
+  "is_original != true",
+  `license IN [${Array.from(PERMISSIVE_LICENSES)
+    .map((l) => `"${l}"`)
+    .join(", ")}]`,
+];
+
+/** 並び順: 品質スコア → スター数 → 更新日（いずれも大きい・新しい順） */
+const GUIDE_SORT = ["quality_score:desc", "github_stars:desc", "last_updated:desc"];
+
+function hasJapaneseDescription(s: Pick<Skill, "description_ja">): boolean {
+  return /[぀-ヿ]/.test(s.description_ja ?? "");
+}
+
+/** 同じリポジトリから perRepo 件までに絞って、先頭 limit 件を返す */
+function capPerRepo(skills: Skill[], limit: number, perRepo: number): Skill[] {
+  const count = new Map<string, number>();
+  const out: Skill[] = [];
+  for (const s of skills) {
+    const key = s.repo_name || s.repo_url || s.id;
+    const n = count.get(key) ?? 0;
+    if (n >= perRepo) continue;
+    count.set(key, n + 1);
+    out.push(s);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+function compareGuide(a: Skill, b: Skill): number {
+  return (
+    (b.quality_score ?? 0) - (a.quality_score ?? 0) ||
+    (b.github_stars ?? 0) - (a.github_stars ?? 0) ||
+    (b.last_updated ?? "").localeCompare(a.last_updated ?? "")
+  );
+}
+
+export type RankedResult = {
+  /** 選ばれたスキル（順位順） */
+  skills: Skill[];
+  /** 条件に合った候補の件数（選ぶ前） */
+  candidates: number;
+};
+
+/**
+ * 品質スコア順のランキング。カテゴリ・対応AIで絞れる。
+ * 同じリポジトリのスキルは perRepo 件まで。
+ */
+export async function getRankedSkills(opts: {
+  categories?: string[];
+  vendor?: string;
+  limit: number;
+  perRepo?: number;
+}): Promise<RankedResult> {
+  const filter = [...GUIDE_BASE_FILTER];
+  if (opts.categories?.length) {
+    filter.push(
+      `category IN [${opts.categories.map((c) => `"${c}"`).join(", ")}]`,
+    );
+  }
+  if (opts.vendor) filter.push(`vendor = "${opts.vendor}"`);
+  try {
+    const res = await index.search("", {
+      filter,
+      sort: GUIDE_SORT,
+      // 1リポジトリに偏っても limit 件を確保できるよう、多めに取る
+      limit: Math.max(200, opts.limit * 10),
+      attributesToRetrieve: CARD_FIELDS,
+    });
+    const hits = (res.hits as unknown as Skill[]).filter(hasJapaneseDescription);
+    return {
+      skills: capPerRepo(hits, opts.limit, opts.perRepo ?? 2),
+      candidates: res.estimatedTotalHits ?? hits.length,
+    };
+  } catch {
+    return { skills: [], candidates: 0 };
+  }
+}
+
+// まとめページの候補を全件読む（語での絞り込み用）。
+// 検索エンジン（Meilisearch）の日本語の分かち書きでは「営業」のような短い語を取りこぼすので、
+// 候補を全部読んで、こちらで文字の一致を見る。ページは1日1回しか作り直さないので負荷は小さい。
+let guideCandidatesCache: { at: number; promise: Promise<Skill[]> } | null = null;
+const GUIDE_CANDIDATES_TTL_MS = 10 * 60 * 1000;
+
+async function loadGuideCandidates(): Promise<Skill[]> {
+  const PAGE = 1000;
+  const out: Skill[] = [];
+  for (let offset = 0; offset < 50000; offset += PAGE) {
+    const res = await index.search("", {
+      filter: GUIDE_BASE_FILTER,
+      sort: GUIDE_SORT,
+      limit: PAGE,
+      offset,
+      attributesToRetrieve: CARD_FIELDS,
+    });
+    const hits = res.hits as unknown as Skill[];
+    out.push(...hits);
+    if (hits.length < PAGE) break;
+  }
+  return out.filter(hasJapaneseDescription);
+}
+
+function getGuideCandidates(): Promise<Skill[]> {
+  const now = Date.now();
+  if (guideCandidatesCache && now - guideCandidatesCache.at < GUIDE_CANDIDATES_TTL_MS) {
+    return guideCandidatesCache.promise;
+  }
+  const promise = loadGuideCandidates().catch((e) => {
+    guideCandidatesCache = null;
+    throw e;
+  });
+  guideCandidatesCache = { at: now, promise };
+  return promise;
+}
+
+/**
+ * 語が「スキル名」か「日本語の説明文」に入っているかを見る。
+ * 英数字だけの語（EC、SEO、UI など）は、前後が英数字でないときだけ一致とする
+ * （"EC" が "ECS" や "Ecto" に当たらないように）。
+ */
+export function matchesTerm(term: string, text: string): boolean {
+  if (/^[A-Za-z0-9 .+#&/-]+$/.test(term)) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
+    return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "i").test(text);
+  }
+  return text.includes(term);
+}
+
+/**
+ * 語で選ぶランキング（職種別ページ用）。
+ * 指定の語のどれかがスキル名か説明文に入っているものを、品質スコア順に並べる。
+ */
+export async function getSkillsByTerms(opts: {
+  terms: string[];
+  categories?: string[];
+  limit: number;
+  perRepo?: number;
+}): Promise<RankedResult> {
+  try {
+    const all = await getGuideCandidates();
+    const cats = opts.categories?.length ? new Set(opts.categories) : null;
+    const matched = all.filter((s) => {
+      if (cats && !cats.has(s.category)) return false;
+      const text = `${s.name ?? ""} ${s.description_ja ?? ""}`;
+      return opts.terms.some((t) => matchesTerm(t, text));
+    });
+    matched.sort(compareGuide);
+    return {
+      skills: capPerRepo(matched, opts.limit, opts.perRepo ?? 2),
+      candidates: matched.length,
+    };
+  } catch {
+    return { skills: [], candidates: 0 };
+  }
+}
+
+/**
+ * ALSEL独自スキルを更新日の新しい順に。語を渡すと、その語が入っているものだけ。
+ * （独自スキルは品質スコアを計算していないので、ランキングとは別枠で出す）
+ */
+export async function getOriginalSkills(opts: {
+  limit: number;
+  category?: string;
+  terms?: string[];
+}): Promise<RankedResult> {
+  const filter = ["is_original = true", "noindex != true", ...EXCLUDE_HIDDEN];
+  if (opts.category) filter.push(`category = "${opts.category}"`);
+  try {
+    const res = await index.search("", {
+      filter,
+      sort: ["last_updated:desc"],
+      limit: 300,
+      attributesToRetrieve: CARD_FIELDS,
+    });
+    let hits = res.hits as unknown as Skill[];
+    if (opts.terms?.length) {
+      hits = hits.filter((s) => {
+        // 説明文の末尾に付くクレジット文に入っている語では選ばない
+        const desc = stripCredit(s.description_ja ?? "");
+        const text = `${s.name ?? ""} ${desc}`;
+        return opts.terms!.some((t) => matchesTerm(t, text));
+      });
+    }
+    return { skills: hits.slice(0, opts.limit), candidates: hits.length };
+  } catch {
+    return { skills: [], candidates: 0 };
+  }
 }

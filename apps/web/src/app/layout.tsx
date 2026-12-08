@@ -118,7 +118,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         <JsonLd data={[websiteJsonLd, organizationJsonLd]} />
         <header className="border-b border-slate-200 bg-white sticky top-0 z-10">
-          <div className="max-w-6xl mx-auto px-6 py-2 flex items-center justify-between gap-4">
+          <div className="max-w-6xl mx-auto px-4 md:px-6 py-2 flex items-center justify-between gap-3 md:gap-4">
             <Link
               href="/"
               className="flex items-center hover:opacity-80 shrink-0"
@@ -130,10 +130,11 @@ export default async function RootLayout({
                 width={1672}
                 height={500}
                 priority
-                className="h-12 md:h-14 w-auto"
+                className="h-9 sm:h-12 md:h-14 w-auto"
               />
             </Link>
-            <nav className="flex items-center gap-6 text-sm text-slate-600">
+            {/* スマホ幅では文字を小さくし、About は省く（フッターにある） */}
+            <nav className="flex items-center gap-3 md:gap-6 text-xs sm:text-sm text-slate-600 whitespace-nowrap">
               <Link href="/directory" className="hover:text-slate-900">
                 ディレクトリ
               </Link>
@@ -143,7 +144,10 @@ export default async function RootLayout({
               <Link href="/new" className="hover:text-slate-900">
                 新着
               </Link>
-              <Link href="/about" className="hover:text-slate-900">
+              <Link href="/guide" className="hover:text-slate-900">
+                まとめ
+              </Link>
+              <Link href="/about" className="hidden sm:inline hover:text-slate-900">
                 About
               </Link>
             </nav>
@@ -183,6 +187,12 @@ export default async function RootLayout({
                 </Link>
                 <Link href="/new" className="hover:text-slate-900">
                   新着スキル
+                </Link>
+                <Link href="/guide" className="hover:text-slate-900">
+                  まとめ・ガイド
+                </Link>
+                <Link href="/ranking" className="hover:text-slate-900">
+                  カテゴリ別ランキング
                 </Link>
                 <Link href="/why" className="hover:text-slate-900">
                   Agent Skills by ALSEL を選ぶ理由

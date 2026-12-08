@@ -18,6 +18,7 @@ import {
 } from "@/lib/alsel-ec-categories";
 import { SITE_DEFAULT_TITLE, SITE_NAME, canonical } from "@/lib/seo";
 import { skillCountText } from "@/lib/site-copy";
+import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
 
 export const revalidate = 300;
 
@@ -397,6 +398,46 @@ export default async function HomePage() {
               />
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* まとめ・ランキング */}
+      <section className="py-8 px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-end justify-between gap-4 mb-4 flex-wrap">
+            <h2 className="text-2xl md:text-3xl font-bold">まとめ・ランキングから探す</h2>
+            <Link href="/guide" className="text-blue-600 hover:underline text-sm">
+              まとめをすべて見る →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {GUIDE_LINKS.map((g) => (
+              <Link
+                key={g.href}
+                href={g.href}
+                className="block p-5 border border-slate-200 rounded-lg bg-white hover:shadow-lg transition"
+              >
+                <span className="font-bold text-slate-900">{g.title}</span>
+                <span className="block text-sm text-slate-600 mt-1 leading-relaxed">
+                  {g.summary}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-slate-600">
+            職種別:{" "}
+            {JOB_GUIDES.map((j, i) => (
+              <span key={j.slug}>
+                {i > 0 && "・"}
+                <Link
+                  href={`/guide/shokushu/${j.slug}`}
+                  className="text-blue-600 hover:underline"
+                >
+                  {j.label}
+                </Link>
+              </span>
+            ))}
+          </p>
         </div>
       </section>
 

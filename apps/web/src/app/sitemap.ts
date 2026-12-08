@@ -6,6 +6,7 @@ import {
   listSkillUrls,
 } from "@/lib/meilisearch";
 import { SITE_URL } from "@/lib/seo";
+import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
 
 // 1時間ごとに作り直す（スキルの追加・削除が遅くとも1時間で反映される）
 export const revalidate = 3600;
@@ -57,6 +58,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
+  // まとめ・ランキング（一覧の中身は収録データで変わる）
+  const guideUrls: MetadataRoute.Sitemap = [
+    ...GUIDE_LINKS.map((g) => g.href),
+    "/guide",
+    ...JOB_GUIDES.map((j) => `/guide/shokushu/${j.slug}`),
+    ...Object.keys(CATEGORY_LABELS).map((slug) => `/ranking/${slug}`),
+  ].map((path) => ({
+    url: `${SITE_URL}${path}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+    ...(latest ? { lastModified: latest } : {}),
+  }));
+
   // カテゴリページ
   const categoryUrls: MetadataRoute.Sitemap = Object.keys(CATEGORY_LABELS).map(
     (slug) => {
@@ -87,5 +101,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 取得に失敗したときは、スキル以外のページだけ返す
   }
 
-  return [...dataPages, ...textPages, ...categoryUrls, ...skillUrls];
+  return [...dataPages, ...textPages, ...guideUrls, ...categoryUrls, ...skillUrls];
 }
