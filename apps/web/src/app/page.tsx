@@ -3,11 +3,13 @@ import type { Metadata } from "next";
 import { SearchBar } from "@/components/SearchBar";
 import { CategoryTile } from "@/components/CategoryTile";
 import { SkillCard } from "@/components/SkillCard";
+import { TrackedLink } from "@/components/TrackedLink";
 import {
   getStats,
   getFeaturedSkills,
   getCategories,
   getAlselEcSkills,
+  getNewSkills,
   VENDOR_LABELS,
 } from "@/lib/meilisearch";
 import {
@@ -16,20 +18,27 @@ import {
   type AlselEcCategoryId,
 } from "@/lib/alsel-ec-categories";
 import { SITE_DEFAULT_TITLE, SITE_NAME, canonical } from "@/lib/seo";
+import { skillCountText } from "@/lib/site-copy";
+import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
-  const count = stats.totalSkills > 0
-    ? stats.totalSkills.toLocaleString()
-    : "6,800";
-  const description = `世界中から収集した Agent Skills 約 ${count} 件を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
+  const countText = skillCountText(stats.totalSkills);
+  const description = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
   return {
     // トップは title.template を適用させないため absolute を使う
     title: { absolute: SITE_DEFAULT_TITLE },
     description,
-    alternates: { canonical: canonical("/") },
+    alternates: {
+      canonical: canonical("/"),
+      types: {
+        "application/rss+xml": [
+          { url: canonical("/feed.xml"), title: "ALSEL独自スキルの新着" },
+        ],
+      },
+    },
     openGraph: {
       title: SITE_DEFAULT_TITLE,
       description,
@@ -47,12 +56,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [stats, featured, categories, alselEc] = await Promise.all([
-    getStats(),
-    getFeaturedSkills(12),
-    getCategories(),
-    getAlselEcSkills(),
-  ]);
+  const [stats, featured, categories, alselEc, newOriginals] =
+    await Promise.all([
+      getStats(),
+      getFeaturedSkills(12),
+      getCategories(),
+      getAlselEcSkills(),
+      getNewSkills({ scope: "original", limit: 9 }),
+    ]);
 
   // ALSEL EC スキルをカテゴリ別に件数集計
   const alselEcCounts: Record<AlselEcCategoryId, number> = {
@@ -82,12 +93,11 @@ export default async function HomePage() {
           </p>
           <h1 className="text-4xl md:text-6xl font-bold tracking-tight mb-6 leading-tight">
             世界中の <span className="text-blue-600">Agent Skills</span> を、
-            <br className="hidden md:inline" />
-            日本語で探す。
+            <span className="md:block">日本語で探す。</span>
           </h1>
           <p className="text-lg text-slate-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-            Claude、OpenAI、Gemini、OpenCode などに対応する Agent Skills を、日本語で検索・比較できる専門データベース。約{" "}
-            <strong>{stats.totalSkills.toLocaleString()} 件</strong> を収録。
+            Claude、OpenAI、Gemini、OpenCode などに対応する Agent Skills を、日本語で検索・比較できる専門データベース。
+            <strong>{skillCountText(stats.totalSkills)}</strong>を収録。
           </p>
           <SearchBar />
           <p className="text-sm text-slate-500 mt-6">
@@ -146,13 +156,12 @@ export default async function HomePage() {
               className="text-sm md:text-base max-w-3xl mx-auto leading-relaxed"
               style={{ color: "#475569" }}
             >
-              19年・5,000社のEC支援ノウハウを{" "}
+              19年・5,000社のEC支援ノウハウを
               <strong style={{ color: "#0f172a" }}>
-                {alselEc.length} 本のAIスキル
-              </strong>{" "}
-              に体系化。
-              「使えるAI運用」まで{" "}
-              <strong style={{ color: "#0f172a" }}>ALSEL が伴走支援</strong>
+                {alselEc.length}本のAIスキル
+              </strong>
+              に体系化。「使えるAI運用」まで
+              <strong style={{ color: "#0f172a" }}>ALSELが伴走支援</strong>
               します。
             </p>
           </div>
@@ -266,11 +275,10 @@ export default async function HomePage() {
               </div>
               <h2 className="text-2xl md:text-3xl font-bold mb-3 leading-tight">
                 Claude Code / Codex / Gemini CLI から、
-                <br className="hidden md:inline" />
-                日本語でスキルを発見。
+                <span className="md:block">日本語でスキルを発見。</span>
               </h2>
               <p className="text-slate-300 leading-relaxed text-sm md:text-base">
-                <code className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-100">find-skills</code> を入れるだけで、AIエージェントに「楽天SEOのスキル探して」「PDFを処理したい」と日本語で頼むと、本サイトの {stats.totalSkills.toLocaleString()} 件から最適なスキルを推薦・インストール案内します。
+                <code className="px-1.5 py-0.5 bg-slate-800 rounded text-slate-100">find-skills</code> を入れるだけで、AIエージェントに「楽天SEOのスキル探して」「PDFを処理したい」と日本語で頼むと、本サイトの{skillCountText(stats.totalSkills)}から最適なスキルを推薦・インストール案内します。
               </p>
             </div>
             <div className="flex flex-col gap-2 shrink-0 md:min-w-[260px]">
@@ -281,13 +289,15 @@ export default async function HomePage() {
               >
                 find-skills を入れる →
               </Link>
-              <a
+              <TrackedLink
                 href="/api/skill/find-skills/zip"
                 download
+                event="skill_download"
+                eventParams={{ slug: "find-skills", variant: "zip", location: "home" }}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-slate-700 rounded-lg text-sm text-slate-300 hover:bg-slate-800"
               >
                 📦 ZIP を直接ダウンロード
-              </a>
+              </TrackedLink>
             </div>
           </div>
         </div>
@@ -344,6 +354,38 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* 新着スキル（ALSEL独自の新しい順） */}
+      {newOriginals.length > 0 && (
+        <section className="py-10 px-6">
+          <div className="max-w-6xl mx-auto">
+            <div className="flex items-baseline justify-between mb-6 gap-4 flex-wrap">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold">新着スキル</h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  ALSEL独自スキルを、更新日の新しい順に表示しています。
+                </p>
+              </div>
+              <div className="flex items-center gap-4 text-sm">
+                <a
+                  href="/feed.xml"
+                  className="text-slate-500 hover:text-slate-900 hover:underline"
+                >
+                  RSS
+                </a>
+                <Link href="/new" className="text-blue-600 hover:underline">
+                  新着をすべて見る →
+                </Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {newOriginals.map((skill) => (
+                <SkillCard key={skill.id} skill={skill} showDate />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* カテゴリ */}
       <section className="py-8 px-6">
         <div className="max-w-6xl mx-auto">
@@ -359,6 +401,46 @@ export default async function HomePage() {
               />
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* まとめ・ランキング */}
+      <section className="py-8 px-6">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex items-end justify-between gap-4 mb-4 flex-wrap">
+            <h2 className="text-2xl md:text-3xl font-bold">まとめ・ランキングから探す</h2>
+            <Link href="/guide" className="text-blue-600 hover:underline text-sm">
+              まとめをすべて見る →
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {GUIDE_LINKS.map((g) => (
+              <Link
+                key={g.href}
+                href={g.href}
+                className="block p-5 border border-slate-200 rounded-lg bg-white hover:shadow-lg transition"
+              >
+                <span className="font-bold text-slate-900">{g.title}</span>
+                <span className="block text-sm text-slate-600 mt-1 leading-relaxed">
+                  {g.summary}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-slate-600">
+            職種別:{" "}
+            {JOB_GUIDES.map((j, i) => (
+              <span key={j.slug}>
+                {i > 0 && "・"}
+                <Link
+                  href={`/guide/shokushu/${j.slug}`}
+                  className="text-blue-600 hover:underline"
+                >
+                  {j.label}
+                </Link>
+              </span>
+            ))}
+          </p>
         </div>
       </section>
 
@@ -425,8 +507,7 @@ export default async function HomePage() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-3xl font-bold mb-4">Agent Skills by ALSEL について</h2>
           <p className="text-slate-600 leading-relaxed">
-            Agent Skills は Anthropic・OpenAI・Google・Vercel などが事実上の標準として採用する、AI エージェントの能力モジュール仕様です。
-            本サイトは世界中の SKILL.md 形式のスキルを収集し、日本語で検索・比較できる専門データベースです。
+            Agent Skills は Anthropic・OpenAI・Google・Vercel などが事実上の標準として採用する、AI エージェントの能力モジュール仕様です。本サイトは世界中の SKILL.md 形式のスキルを収集し、日本語で検索・比較できる専門データベースです。
           </p>
           <div className="mt-8 flex gap-4 justify-center flex-wrap">
             <Link

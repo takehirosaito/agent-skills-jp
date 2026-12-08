@@ -45,7 +45,7 @@ def _dump(skill: dict) -> str:
 import requests
 import yaml
 
-from config import CLONE_DIR, DATA_DIR
+from config import CLONE_DIR, DATA_DIR, is_excluded_repo
 
 # ============================================================
 # 設定
@@ -194,6 +194,9 @@ def collect_from_clones(repos: list[str]) -> Iterator[dict]:
     """Phase A: 既知リポジトリから収集"""
     CLONE_DIR.mkdir(parents=True, exist_ok=True)
     for repo in repos:
+        if is_excluded_repo(repo):
+            print(f"除外リポジトリのためスキップ: {repo}")
+            continue
         print(f"処理中: {repo}")
         root = clone_repo(repo)
         if not root:
@@ -277,6 +280,8 @@ def collect_from_search(queries: list[str], seen: set | None = None) -> Iterator
             if key in seen:
                 continue
             seen.add(key)
+            if is_excluded_repo(item["repository"]["full_name"]):
+                continue
             content = fetch_raw_content(item)
             if not content:
                 continue

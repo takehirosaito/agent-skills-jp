@@ -9,8 +9,14 @@ import {
 } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
 import { SkillCard } from "@/components/SkillCard";
-import { InstallCommand } from "@/components/InstallCommand";
+import { SkillInstall } from "@/components/SkillInstall";
+import { TrackedLink } from "@/components/TrackedLink";
+import {
+  TranslationNotice,
+  shouldHideTranslation,
+} from "@/components/TranslationNotice";
 import { BodyToggle } from "@/components/BodyToggle";
+import { skillMetaDescription, skillPageTitle, stripCredit } from "@/lib/text";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -42,21 +48,25 @@ export async function generateMetadata({
     vendorAILabel[skill.vendor] ?? "Claude / OpenAI Codex / Gemini CLI";
   const prefix = `${aiLabel} 対応のAgent Skill。`;
   const rawDesc = skill.description_ja || skill.description_original || "";
-  const remaining = Math.max(0, 160 - prefix.length);
-  const description = rawDesc
-    ? `${prefix}${rawDesc.slice(0, remaining)}`
-    : `${prefix}${skill.name} を日本語で詳細・使い方を確認できます。`.slice(
-        0,
-        160,
-      );
+  // 文の途中で切れないよう、句点の位置で 120 字以内に収める
+  const description = skillMetaDescription(
+    prefix,
+    rawDesc,
+    `${skill.name} の内容と使い方を日本語で確認できます。`,
+    120,
+  );
   const url = canonical(`/skill/${skill.slug}`);
+  // 英語のスキル名に、説明文の最初の一文から作った日本語の一言説明を足す。
+  // layout の template が " | Agent Skills by ALSEL" を付ける。
+  const pageTitle = skillPageTitle(skill.name, skill.description_ja, skill.title_ja);
   return {
-    // layout の template が " | Agent Skills by ALSEL" を付与するので、スキル名のみ
-    title: skill.name,
+    title: pageTitle,
     description,
     alternates: { canonical: url },
+    // 日本語訳が壊れているページは検索エンジンに載せない（ページ自体は残す）
+    ...(skill.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title: `${skill.name} | ${SITE_NAME}`,
+      title: `${pageTitle} | ${SITE_NAME}`,
       description,
       url,
       siteName: SITE_NAME,
@@ -65,7 +75,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${skill.name} | ${SITE_NAME}`,
+      title: `${pageTitle} | ${SITE_NAME}`,
       description,
     },
   };
@@ -75,7 +85,7 @@ export default async function SkillPage({ params }: { params: Params }) {
   const { slug } = await params;
   const skill = await getSkillBySlug(slug);
   if (!skill) notFound();
-  const related = await getRelatedSkills(skill.category, skill.id, 6);
+  const { related, sameCategory } = await getRelatedSkills(skill, 6);
   // ALSEL 独自スキルは GitHub に原本リポジトリを持たないので、
   // 「外部リポジトリへのリンク」系 UI は一律に出さない
   const isOriginal = !!skill.is_original;
@@ -87,8 +97,16 @@ export default async function SkillPage({ params }: { params: Params }) {
   const vendorLabel = VENDOR_LABELS[skill.vendor] ?? skill.vendor;
   const licensePolicy = classifyLicense(skill.license);
   const url = canonical(`/skill/${skill.slug}`);
-  const skillDescription =
-    skill.description_ja || skill.description_original || "";
+  const skillDescription = stripCredit(
+    skill.description_ja || skill.description_original || "",
+  );
+  // 日本語訳版と英語原本の2種類があるのは、原文が日本語ではないスキルだけ
+  // 原文と対応していない訳・訳されていない訳は出さない（原文を出す）
+  const hideJa = shouldHideTranslation(skill.translation_issue);
+  const hasTranslation =
+    skill.language_original !== "ja" &&
+    !hideJa &&
+    !!skill.content_full_ja?.trim();
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -176,13 +194,22 @@ export default async function SkillPage({ params }: { params: Params }) {
         </p>
       </header>
 
-      {/* インストールコマンド */}
-      {skill.install_command && (
-        <section className="mb-8">
-          <h2 className="text-xl font-bold mb-3">インストール</h2>
-          <InstallCommand command={skill.install_command} />
-        </section>
-      )}
+      <TranslationNotice
+        issues={skill.translation_issue}
+        repoUrl={isOriginal ? undefined : skill.repo_url}
+      />
+
+      {/* インストール手順とダウンロード（全スキルページに出す） */}
+      <SkillInstall
+        slug={skill.slug}
+        canDistribute={isOriginal || licensePolicy.canShowFull}
+        hasTranslation={hasTranslation}
+        originalIsJapanese={skill.language_original === "ja"}
+        licenseLabel={licensePolicy.label}
+        isOriginal={isOriginal}
+        repoUrl={skill.repo_url}
+        repoName={skill.repo_name}
+      />
 
       {/* 元のdescription(英語) */}
       {skill.language_original !== "ja" && skill.description_original && (
@@ -203,13 +230,14 @@ export default async function SkillPage({ params }: { params: Params }) {
         <BodyToggle
           slug={skill.slug}
           contentEn={skill.content_full}
-          contentJa={skill.content_full_ja ?? null}
+          contentJa={hideJa ? null : (skill.content_full_ja ?? null)}
           canShowFull={licensePolicy.canShowFull}
           needsCaution={licensePolicy.needsCaution}
           licenseLabel={licensePolicy.label}
           repoUrl={skill.repo_url}
           rawUrl={skill.raw_url}
           hideExternalLinks={isOriginal}
+          languageOriginal={skill.language_original}
         />
       )}
 
@@ -225,14 +253,16 @@ export default async function SkillPage({ params }: { params: Params }) {
             <div>
               <dt className="text-slate-500">リポジトリ</dt>
               <dd>
-                <a
+                <TrackedLink
                   href={skill.repo_url}
                   target="_blank"
                   rel="noopener"
+                  event="github_click"
+                  eventParams={{ slug: skill.slug, location: "detail_repo" }}
                   className="text-blue-600 hover:underline break-all"
                 >
                   {skill.repo_name}
-                </a>
+                </TrackedLink>
               </dd>
             </div>
           )}
@@ -240,20 +270,37 @@ export default async function SkillPage({ params }: { params: Params }) {
             <dt className="text-slate-500">ライセンス</dt>
             <dd>
               {licenseHref ? (
-                <a
+                <TrackedLink
                   href={licenseHref}
                   target="_blank"
                   rel="noopener"
+                  event="github_click"
+                  eventParams={{ slug: skill.slug, location: "detail_license" }}
                   className="text-blue-600 hover:underline"
                   title="GitHub の LICENSE ファイルを開く"
                 >
                   {skill.license}
-                </a>
+                </TrackedLink>
               ) : (
                 skill.license ?? "不明"
               )}
             </dd>
           </div>
+          {skill.source_url && /^https?:\/\//.test(skill.source_url) && (
+            <div>
+              <dt className="text-slate-500">参考元</dt>
+              <dd>
+                <a
+                  href={skill.source_url}
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  className="text-blue-600 hover:underline break-all"
+                >
+                  {skill.source_url}
+                </a>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-slate-500">最終更新</dt>
             <dd>
@@ -265,14 +312,16 @@ export default async function SkillPage({ params }: { params: Params }) {
         </dl>
         <div className="mt-6 flex gap-3 flex-wrap">
           {!isOriginal && (
-            <a
+            <TrackedLink
               href={skill.repo_url}
               target="_blank"
               rel="noopener"
+              event="github_click"
+              eventParams={{ slug: skill.slug, location: "detail_button" }}
               className="inline-block px-5 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-700"
             >
               GitHubで原本を見る →
-            </a>
+            </TrackedLink>
           )}
           <a
             href={`mailto:info@alsel.co.jp?subject=${encodeURIComponent(
@@ -290,10 +339,13 @@ export default async function SkillPage({ params }: { params: Params }) {
         )}
       </section>
 
-      {/* 関連スキル */}
+      {/* 関連スキル: スキル名の語が近いもの（同じカテゴリを優先） */}
       {related.length > 0 && (
         <section className="border-t border-slate-200 pt-8 mt-8">
-          <h2 className="text-2xl font-bold mb-6">関連スキル</h2>
+          <h2 className="text-2xl font-bold mb-2">関連スキル</h2>
+          <p className="text-sm text-slate-500 mb-6">
+            スキル名の語が近いものを、同じカテゴリを優先して並べています。
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {related.map((s) => (
               <SkillCard key={s.id} skill={s} />
@@ -301,6 +353,56 @@ export default async function SkillPage({ params }: { params: Params }) {
           </div>
         </section>
       )}
+
+      {/* 語の近いものが少ないときは、同じカテゴリの品質スコア上位を別枠で出す */}
+      {sameCategory.length > 0 && (
+        <section className="border-t border-slate-200 pt-8 mt-8">
+          <h2 className="text-2xl font-bold mb-2">
+            同じカテゴリ（{categoryLabel}）のスキル
+          </h2>
+          <p className="text-sm text-slate-500 mb-6">
+            品質スコアの高い順です。{" "}
+            <Link
+              href={`/category/${skill.category}`}
+              className="text-blue-600 hover:underline"
+            >
+              {categoryLabel}のスキルをすべて見る →
+            </Link>
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sameCategory.map((s) => (
+              <SkillCard key={s.id} skill={s} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ランキング・まとめへの案内 */}
+      <nav
+        aria-label="ランキングとまとめ"
+        className="border-t border-slate-200 pt-6 mt-8 text-sm flex flex-wrap gap-x-5 gap-y-2"
+      >
+        {CATEGORY_LABELS[skill.category] && (
+          <Link
+            href={`/ranking/${skill.category}`}
+            className="text-blue-600 hover:underline"
+          >
+            {categoryLabel}のランキング →
+          </Link>
+        )}
+        <Link
+          href={`/category/${skill.category}`}
+          className="text-blue-600 hover:underline"
+        >
+          {categoryLabel}のスキル一覧 →
+        </Link>
+        <Link href="/guide/agent-skills-toha" className="text-blue-600 hover:underline">
+          Agent Skills とは →
+        </Link>
+        <Link href="/guide" className="text-blue-600 hover:underline">
+          まとめ・ガイド →
+        </Link>
+      </nav>
 
       {/* アトリビューション・削除依頼 */}
       <footer className="border-t border-slate-200 mt-12 pt-6 text-xs text-slate-500 leading-relaxed">
@@ -332,14 +434,16 @@ export default async function SkillPage({ params }: { params: Params }) {
             </Link>{" "}
             フォームよりご連絡ください。<br />
             原作者: <strong>{skill.author}</strong> ·{" "}
-            <a
+            <TrackedLink
               href={skill.repo_url}
               target="_blank"
               rel="noopener"
+              event="github_click"
+              eventParams={{ slug: skill.slug, location: "footer" }}
               className="text-blue-600 hover:underline"
             >
               {skill.repo_name}
-            </a>{" "}
+            </TrackedLink>{" "}
             · ライセンス: {licensePolicy.label}
           </>
         )}

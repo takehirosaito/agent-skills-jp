@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getStats } from "@/lib/meilisearch";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { skillCountText } from "@/lib/site-copy";
 
 export const revalidate = 300;
 
@@ -14,8 +15,8 @@ const PAGESPEED_SEO = 100;
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = "Agent Skills by ALSEL を選ぶ理由";
-  const description =
-    "日本語ファースト・10,000件超の収録・EC実務カテゴリの充実・自然言語スキル探索 find-skills・PageSpeed 99 の高速性。海外の Agent Skills サービスとの違いを比較表で明示。";
+  const stats = await getStats();
+  const description = `日本語ファースト・${skillCountText(stats.totalSkills)}の収録・EC実務カテゴリの充実・自然言語スキル探索 find-skills・PageSpeed 99 の高速性。海外の Agent Skills サービスとの違いを比較表で明示。`;
   const url = canonical("/why");
   return {
     title,
@@ -39,9 +40,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function WhyPage() {
   const stats = await getStats();
-  // 2026-05-17 時点で 10,000 件超を収録。スタッツ取得失敗時のフォールバック表示も用意。
-  const count =
-    stats.totalSkills > 0 ? stats.totalSkills.toLocaleString() : "10,000";
+  // 収録件数は実数で出す（取れなかったときの表記は lib/site-copy.ts）
+  const count = skillCountText(stats.totalSkills);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -73,9 +73,10 @@ export default async function WhyPage() {
             なぜ Agent Skills by ALSEL を選ぶのか
           </h1>
           <p className="text-lg md:text-xl text-slate-600 max-w-3xl mx-auto leading-relaxed">
-            日本語で <strong>{count}</strong> 件超の Agent Skills を検索・比較。
-            <br className="hidden md:inline" />
-            日本の EC 実務に直結するカテゴリと、自然言語で最適スキルを推薦する独自ツールを備えた、唯一のサービスです。
+            日本語で <strong>{count}</strong>の Agent Skills を検索・比較。
+            <span className="md:block">
+              日本の EC 実務に直結するカテゴリと、自然言語で最適スキルを推薦する独自ツールを備えた、唯一のサービスです。
+            </span>
           </p>
         </div>
       </section>
@@ -90,9 +91,7 @@ export default async function WhyPage() {
               日本語ファースト
             </h2>
             <p className="text-slate-700 leading-relaxed">
-              <strong>{count}</strong> 件超の Agent Skills
-              を日本語で検索・比較できる唯一のサービス。英語ドキュメントを読み解く時間がそのままゼロに。
-              スキルの説明・カテゴリ・タグまですべて日本語化されており、開発者・EC運営者・社内DX担当者がそのまま実務に投入できます。
+              <strong>{count}</strong>の Agent Skills を日本語で検索・比較できる唯一のサービス。英語ドキュメントを読み解く時間がそのままゼロに。スキルの説明・カテゴリ・タグまですべて日本語化されており、開発者・EC運営者・社内DX担当者がそのまま実務に投入できます。
             </p>
           </div>
 
@@ -103,8 +102,7 @@ export default async function WhyPage() {
               EC実務カテゴリの充実
             </h2>
             <p className="text-slate-700 leading-relaxed mb-4">
-              楽天SEO、商品名最適化、RPP運用、レビュー対応、競合価格リサーチ——日本のEC運営に直結するカテゴリを前面に。
-              ALSEL独自スキルも上位に並び、現場で「すぐ動く」スキルから探せます。
+              楽天SEO、商品名最適化、RPP運用、レビュー対応、競合価格リサーチ——日本のEC運営に直結するカテゴリを前面に。ALSEL独自スキルも上位に並び、現場で「すぐ動く」スキルから探せます。
             </p>
             <div className="flex flex-wrap gap-2">
               {[
@@ -133,9 +131,9 @@ export default async function WhyPage() {
               find-skills という独自ツール
             </h2>
             <p className="text-slate-700 leading-relaxed mb-4">
-              自然言語で「楽天SEOやりたい」と頼むだけで、<strong>{count}</strong> 件超から
-              <strong>品質スコア順に最適スキルを推薦・インストール</strong>。
-              Claude Code / Codex CLI / Gemini CLI に対応し、AIエージェントの中から直接スキルを発見できます。
+              自然言語で「楽天SEOやりたい」と頼むだけで、<strong>{count}</strong>から
+              <strong>品質スコア順に最適スキルを推薦・インストール</strong>
+              。Claude Code / Codex CLI / Gemini CLI に対応し、AIエージェントの中から直接スキルを発見できます。
             </p>
             <Link
               href="/find-skills"
@@ -210,7 +208,7 @@ export default async function WhyPage() {
                 <tr className="border-b border-slate-200">
                   <td className="py-3 px-4 font-medium">収録件数</td>
                   <td className="py-3 px-4 bg-blue-50 font-semibold">
-                    {count} 件超
+                    {count}
                   </td>
                   <td className="py-3 px-4">数百件</td>
                   <td className="py-3 px-4">数百件</td>
@@ -257,15 +255,14 @@ export default async function WhyPage() {
             まずは触ってみる
           </h2>
           <p className="text-slate-600 mb-8">
-            <strong>{count}</strong> 件超のスキルを眺めるところから、または find-skills
-            を入れて自然言語で発見するところから始められます。
+            <strong>{count}</strong>のスキルを眺めるところから、または find-skills を入れて自然言語で発見するところから始められます。
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
             <Link
               href="/directory"
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
             >
-              まずは {count} 件超のスキルを眺めてみる →
+              まずは{count}のスキルを眺めてみる →
             </Link>
             <Link
               href="/find-skills"

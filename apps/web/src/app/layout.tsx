@@ -6,7 +6,8 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import { getStats } from "@/lib/meilisearch";
+import { getAlselEcCount, getStats } from "@/lib/meilisearch";
+import { alselEcTitle, skillCountText } from "@/lib/site-copy";
 import {
   SITE_URL,
   SITE_NAME,
@@ -18,17 +19,17 @@ import {
 } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// プレビューのデプロイでは計測タグを読み込まない（確認中の操作が本番の集計に混ざるため）
+const GA_ID = process.env.VERCEL_ENV === "preview" ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
-  const count =
-    stats.totalSkills > 0 ? stats.totalSkills.toLocaleString() : "6,800";
-  const description = `世界中から収集した Agent Skills 約 ${count} 件を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
-  const ogDescription = `世界中から収集した Agent Skills 約 ${count} 件を日本語で検索・比較できる専門データベース。`;
+  const countText = skillCountText(stats.totalSkills);
+  const description = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
+  const ogDescription = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較できる専門データベース。`;
 
   return {
     title: {
@@ -41,6 +42,11 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     alternates: {
       canonical: "/",
+      types: {
+        "application/rss+xml": [
+          { url: "/feed.xml", title: "ALSEL独自スキルの新着" },
+        ],
+      },
     },
     openGraph: {
       title: SITE_DEFAULT_TITLE,
@@ -68,7 +74,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const stats = await getStats();
+  const [stats, alselEcCount] = await Promise.all([
+    getStats(),
+    getAlselEcCount(),
+  ]);
   const count = stats.totalSkills.toLocaleString();
 
   // 全ページに乗せるサイト共通の構造化データ:
@@ -110,7 +119,7 @@ export default async function RootLayout({
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         <JsonLd data={[websiteJsonLd, organizationJsonLd]} />
         <header className="border-b border-slate-200 bg-white sticky top-0 z-10">
-          <div className="max-w-6xl mx-auto px-6 py-2 flex items-center justify-between gap-4">
+          <div className="max-w-6xl mx-auto px-4 md:px-6 py-2 flex items-center justify-between gap-3 md:gap-4">
             <Link
               href="/"
               className="flex items-center hover:opacity-80 shrink-0"
@@ -122,17 +131,24 @@ export default async function RootLayout({
                 width={1672}
                 height={500}
                 priority
-                className="h-12 md:h-14 w-auto"
+                className="h-9 sm:h-12 md:h-14 w-auto"
               />
             </Link>
-            <nav className="flex items-center gap-6 text-sm text-slate-600">
+            {/* スマホ幅では文字を小さくし、About は省く（フッターにある） */}
+            <nav className="flex items-center gap-3 md:gap-6 text-xs sm:text-sm text-slate-600 whitespace-nowrap">
               <Link href="/directory" className="hover:text-slate-900">
                 ディレクトリ
               </Link>
               <Link href="/category" className="hover:text-slate-900">
                 カテゴリ
               </Link>
-              <Link href="/about" className="hover:text-slate-900">
+              <Link href="/new" className="hover:text-slate-900">
+                新着
+              </Link>
+              <Link href="/guide" className="hover:text-slate-900">
+                まとめ
+              </Link>
+              <Link href="/about" className="hidden sm:inline hover:text-slate-900">
                 About
               </Link>
             </nav>
@@ -154,7 +170,7 @@ export default async function RootLayout({
               <div className="mt-3 text-xs text-slate-500">
                 運営：株式会社ALSEL（19年・5,000社のEC支援実績）
               </div>
-              <div className="mt-1 text-xs">© 2026 ALSEL Inc.</div>
+              <div className="mt-1 text-xs">© 2026 株式会社ALSEL</div>
             </div>
 
             <div>
@@ -162,13 +178,22 @@ export default async function RootLayout({
               <div className="flex flex-col gap-2">
                 <Link href="/" className="hover:text-slate-900">トップ</Link>
                 <Link href="/alsel-ec-skills" className="hover:text-slate-900">
-                  ALSEL独自・EC実務スキル100選
+                  {alselEcTitle(alselEcCount)}
                 </Link>
                 <Link href="/find-skills" className="hover:text-slate-900">
                   find-skills（AIエージェント向け）
                 </Link>
                 <Link href="/directory" className="hover:text-slate-900">
                   全スキル一覧
+                </Link>
+                <Link href="/new" className="hover:text-slate-900">
+                  新着スキル
+                </Link>
+                <Link href="/guide" className="hover:text-slate-900">
+                  まとめ・ガイド
+                </Link>
+                <Link href="/ranking" className="hover:text-slate-900">
+                  カテゴリ別ランキング
                 </Link>
                 <Link href="/why" className="hover:text-slate-900">
                   Agent Skills by ALSEL を選ぶ理由

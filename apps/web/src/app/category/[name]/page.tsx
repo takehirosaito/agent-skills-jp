@@ -8,6 +8,7 @@ import {
 } from "@/lib/meilisearch";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { JOB_GUIDES } from "@/lib/guide";
 
 export const revalidate = 300;
 
@@ -57,6 +58,8 @@ export default async function CategoryPage({ params }: { params: Params }) {
   const label = CATEGORY_LABELS[name] ?? name;
   const icon = CATEGORY_ICONS[name] ?? "📦";
   const url = canonical(`/category/${name}`);
+  // このカテゴリに関係する職種別ページ
+  const jobs = JOB_GUIDES.filter((j) => j.relatedCategories.includes(name));
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -107,8 +110,27 @@ export default async function CategoryPage({ params }: { params: Params }) {
         <span className="mr-2">{icon}</span>
         {label}
       </h1>
-      <p className="text-slate-600 mb-8">
+      <p className="text-slate-600 mb-2">
         全 <strong>{result.total.toLocaleString()}</strong> 件のスキル
+      </p>
+      <p className="text-sm mb-8 flex flex-wrap gap-x-4 gap-y-1">
+        {CATEGORY_LABELS[name] && (
+          <Link href={`/ranking/${name}`} className="text-blue-600 hover:underline">
+            {label}のランキング（品質スコア順）→
+          </Link>
+        )}
+        {jobs.map((j) => (
+          <Link
+            key={j.slug}
+            href={`/guide/shokushu/${j.slug}`}
+            className="text-blue-600 hover:underline"
+          >
+            {j.label}向けのスキル →
+          </Link>
+        ))}
+        <Link href="/guide" className="text-blue-600 hover:underline">
+          まとめ・ガイド →
+        </Link>
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

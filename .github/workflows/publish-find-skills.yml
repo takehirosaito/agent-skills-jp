@@ -1,15 +1,14 @@
 name: publish find-skills CLI
 
-# skills-index.json が変わったときに alsel-find-skills を npm に自動 publish する。
-# パッチバージョンを自動 bump して publish。
+# alsel-find-skills を npm に公開する。
+# - 毎週月曜（日本時間 9:17）: 前回の公開から中身が変わっていれば、パッチ版を上げて公開する。
+# - 手動（Actions の画面 → Run workflow）: 変更の有無にかかわらず公開する。
+# 認証は npm の trusted publishing（OIDC）。トークン（NPM_TOKEN）は使わない。
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "skills-index.json"
-      - "packages/find-skills-cli/**"
-      - ".github/workflows/publish-find-skills.yml"
+  schedule:
+    # 月曜 00:17 UTC = 月曜 09:17 JST
+    - cron: "17 0 * * 1"
   workflow_dispatch:
     inputs:
       bump:
@@ -22,6 +21,11 @@ on:
           - minor
           - major
 
+# 定期実行と手動実行が重なっても、同時には走らせない
+concurrency:
+  group: publish-find-skills
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -29,18 +33,23 @@ jobs:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          # Node.js 26 は 2026-10 からの LTS。同梱の npm 11 が trusted publishing（npm 11.5.1 以上）に対応している
+          node-version: "26"
           registry-url: "https://registry.npmjs.org"
+          # 依存パッケージを入れないので、キャッシュは使わない
+          package-manager-cache: false
 
-      - name: Upgrade npm for OIDC trusted publishing
-        run: npm install -g npm@11
+      - name: Show versions
+        run: |
+          node --version
+          npm --version
 
       - name: Configure git
         run: |
@@ -51,15 +60,23 @@ jobs:
         working-directory: packages/find-skills-cli
         run: node scripts/sync-index.js
 
-      - name: Skip if no functional change
+      - name: Skip if nothing changed since the last publish
         id: changes
-        # push トリガーのみで skip 判定を行う。workflow_dispatch は常に publish する
-        if: github.event_name == 'push'
+        # 定期実行のときだけ判定する。手動実行は常に公開する
+        if: github.event_name == 'schedule'
         run: |
-          # ルートからの pathspec で diff を取る (`:/` プレフィックスで repo root を明示)
-          if git diff --quiet HEAD~1 -- :/packages/find-skills-cli :/skills-index.json; then
-            echo "no changes, skipping"
+          # 前回の公開（バージョンを上げたコミット）を探す
+          LAST=$(git log -1 --format=%H --grep='^alsel-find-skills v' -- packages/find-skills-cli/package.json)
+          if [ -z "$LAST" ]; then
+            echo "前回の公開が見つからないので公開する"
+            exit 0
+          fi
+          # `:/` でリポジトリのルートからのパスを指定する
+          if git diff --quiet "$LAST" HEAD -- :/packages/find-skills-cli :/skills-index.json; then
+            echo "前回の公開 ($LAST) から変更なし。公開しない"
             echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "前回の公開 ($LAST) から変更あり。公開する"
           fi
 
       - name: Bump version

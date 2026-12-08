@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MarkdownView } from "./MarkdownView";
 import { DownloadButtons } from "./DownloadButtons";
+import { trackEvent } from "@/lib/analytics";
 
 type Props = {
   slug: string;
@@ -14,6 +15,8 @@ type Props = {
   repoUrl: string;
   rawUrl: string;
   hideExternalLinks?: boolean;
+  /** 原本の言語。"ja" のときは訳と原文の切り替えを出さない */
+  languageOriginal?: string;
 };
 
 const PREVIEW_LENGTH = 600;
@@ -46,7 +49,9 @@ export function BodyToggle(props: Props) {
     repoUrl,
     rawUrl,
     hideExternalLinks,
+    languageOriginal,
   } = props;
+  const originalIsJapanese = languageOriginal === "ja";
 
   // 表示用(frontmatter 除去)
   const contentJa = rawJa
@@ -62,7 +67,8 @@ export function BodyToggle(props: Props) {
     : null;
 
   // 翻訳本文が利用可能かつ寛容ライセンスなら、デフォルト日本語
-  const hasJa = !!contentJa && contentJa.trim().length > 0;
+  const hasJa =
+    !originalIsJapanese && !!contentJa && contentJa.trim().length > 0;
   const [lang, setLang] = useState<"ja" | "en">(hasJa ? "ja" : "en");
 
   const fullContent = lang === "ja" && hasJa ? contentJa! : contentEnClean;
@@ -110,7 +116,8 @@ export function BodyToggle(props: Props) {
             <DownloadButtons
               slug={slug}
               contentEn={contentEn}
-              contentJa={contentJaForDownload}
+              contentJa={hasJa ? contentJaForDownload : null}
+              originalIsJapanese={originalIsJapanese}
             />
           </div>
           <MarkdownView content={fullContent} />
@@ -125,6 +132,9 @@ export function BodyToggle(props: Props) {
                   href={repoUrl}
                   target="_blank"
                   rel="noopener"
+                  onClick={() =>
+                    trackEvent("github_click", { slug, location: "body_license" })
+                  }
                   className="text-blue-600 hover:underline"
                 >
                   原本リポジトリ
@@ -149,6 +159,9 @@ export function BodyToggle(props: Props) {
                 href={rawUrl}
                 target="_blank"
                 rel="noopener"
+                onClick={() =>
+                  trackEvent("github_click", { slug, location: "body_raw" })
+                }
                 className="inline-block px-5 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-700"
               >
                 全文を GitHub の原本で見る →
@@ -157,6 +170,9 @@ export function BodyToggle(props: Props) {
                 href={repoUrl}
                 target="_blank"
                 rel="noopener"
+                onClick={() =>
+                  trackEvent("github_click", { slug, location: "body_repo" })
+                }
                 className="inline-block px-5 py-2 border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700"
               >
                 リポジトリ

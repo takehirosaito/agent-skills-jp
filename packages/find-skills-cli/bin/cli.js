@@ -55,7 +55,7 @@ function showHelp() {
     [
       "alsel-find-skills <query> [options]",
       "",
-      "Agent Skills by ALSEL の約 4,000 件インデックスから日本語クエリで",
+      "Agent Skills by ALSEL の 10,000 件超のインデックスから日本語クエリで",
       "スキルを検索する。ALSEL 独自スキルを先頭にピン留めし、続いて",
       "品質スコア降順で表示。",
       "",

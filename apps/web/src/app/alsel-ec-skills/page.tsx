@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SkillCard } from "@/components/SkillCard";
-import { getAlselEcSkills } from "@/lib/meilisearch";
+import { getAlselEcCount, getAlselEcSkills } from "@/lib/meilisearch";
 import type { Skill } from "@/lib/meilisearch";
 import {
   ALSEL_EC_CATEGORIES,
@@ -10,34 +10,40 @@ import {
 } from "@/lib/alsel-ec-categories";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { alselEcTitle } from "@/lib/site-copy";
 
 export const revalidate = 300;
 
-const TITLE = "ALSEL独自・EC実務スキル100選";
-const DESCRIPTION =
-  "19年・5,000社のEC支援知見をAgent Skillsに体系化。楽天・Amazon・Shopify・Yahoo!・法務・データ・広告まで、EC運用の現場でそのまま使える100スキルをカテゴリ別に収録。";
-
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: canonical("/alsel-ec-skills") },
-  openGraph: {
-    title: `${TITLE} | ${SITE_NAME}`,
-    description: DESCRIPTION,
-    url: canonical("/alsel-ec-skills"),
-    siteName: SITE_NAME,
-    type: "website",
-    locale: "ja_JP",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${TITLE} | ${SITE_NAME}`,
-    description: DESCRIPTION,
-  },
-};
+// 「◯選」「◯スキル」は実数で出す（件数は検索サーバーから取る）
+export async function generateMetadata(): Promise<Metadata> {
+  const count = await getAlselEcCount();
+  const title = alselEcTitle(count);
+  const description = `19年・5,000社のEC支援知見をAgent Skillsに体系化。楽天・Amazon・Shopify・Yahoo!・法務・データ・広告まで、EC運用の現場でそのまま使える${
+    count > 0 ? `${count}スキル` : "スキル"
+  }をカテゴリ別に収録。`;
+  return {
+    title,
+    description,
+    alternates: { canonical: canonical("/alsel-ec-skills") },
+    openGraph: {
+      title: `${title} | ${SITE_NAME}`,
+      description,
+      url: canonical("/alsel-ec-skills"),
+      siteName: SITE_NAME,
+      type: "website",
+      locale: "ja_JP",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | ${SITE_NAME}`,
+      description,
+    },
+  };
+}
 
 export default async function AlselEcSkillsPage() {
   const all = await getAlselEcSkills();
+  const TITLE = alselEcTitle(all.length);
 
   // カテゴリ別にグルーピング
   const grouped: Record<AlselEcCategoryId, Skill[]> = {
@@ -84,10 +90,12 @@ export default async function AlselEcSkillsPage() {
         </h1>
         <p className="text-slate-600 max-w-2xl mx-auto leading-relaxed">
           19年・5,000社のEC支援知見をAgent Skillsに体系化。
-          <br className="hidden md:inline" />
-          楽天・Amazon・Shopify・Yahoo!・法務・データ・広告まで、
-          <br className="hidden md:inline" />
-          EC運用の現場でそのまま使える {all.length} スキル。
+          <span className="md:block">
+            楽天・Amazon・Shopify・Yahoo!・法務・データ・広告まで、
+          </span>
+          <span className="md:block">
+            EC運用の現場でそのまま使える{all.length}スキル。
+          </span>
         </p>
       </div>
 
@@ -179,9 +187,7 @@ export default async function AlselEcSkillsPage() {
             ALSEL EC AI で「実装・運用」まで伴走
           </h2>
           <p className="text-slate-700 mb-6 leading-relaxed text-sm">
-            これらのスキルを自社EC運用に組み込みたい、
-            社員のAI活用を伴走支援してほしい——
-            ALSELが19年・5,000社の現場知見で実装まで支援します。
+            これらのスキルを自社EC運用に組み込みたい、社員のAI活用を伴走支援してほしい——ALSELが19年・5,000社の現場知見で実装まで支援します。
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <a

@@ -1,0 +1,529 @@
+# SITE_FIX_PROGRESS — agent-skills.jp サイト修正（2026-12）
+
+作業ブランチ: `fix/site-2026-12`（main から分岐）
+再開方法: 下の「現在地」で未完の段階を見て、その段階の「残り」から続ける。
+
+## 守ること（再開時に必読）
+- `.env` の中身・APIキー・本番Meilisearchのキーとホスト名を、画面・ログ・コミットに出さない。
+- 公開リポジトリ。顧客名・店舗名・社内情報を書かない。
+- 本番データを消す・書き換える前に `data/backups/`（gitignore済み）へバックアップ。
+- 費用がかかるAPI（翻訳・埋め込み）は、件数と概算費用を出して止まる。
+- main へのマージと本番反映は依頼者のOK後。例外は段階1の本番データ削除のみ。
+- 各段階の終わりに lint・型チェック・build を通してコミット。
+
+## 道具
+- `scripts/site_fix/prod_meili.py` … 本番Meilisearchの薄いクライアント（`.env` を読む。キーは出さない）
+- `scripts/site_fix/backup_index.py [ラベル]` … 索引全体＋設定を `data/backups/<日時>-<ラベル>/` に保存
+- `scripts/site_fix/remove_repo.py <repo_url> [--apply]` … 指定リポジトリ由来を書き出して削除（既定は dry-run）
+- ローカルの build は `apps/web/.env.local` が localhost を向いているため、本番の検索キー（公開用の検索専用キー）を環境変数で渡して実行する。
+
+## 現在地
+- [x] 段階0 状態確認・ブランチ作成
+- [x] 段階1 ダウンローダー系スキルの削除
+- [x] 段階2 取り込みスクリプトの改修
+- [x] 段階3 新着を見せる
+- [x] 段階4 スキルページの検索対策
+- [x] 段階5 表記と数字の統一
+- [x] 段階6 翻訳が壊れているページ
+- [x] 段階7 まとめページ
+- [x] 段階8 計測
+- [x] 段階9 こまかい修正
+- [x] 最終報告（2026-12-08。下の「まとめ」）
+- [x] 段階10 判断を受けての直し（2026-12-08。翻訳の訳し直し・71 件の入れ直し・短い題・クレジット文）
+- [x] 段階11 別リポジトリのダウンローダー 7 件の削除（2026-12-08。依頼者の OK を受けて）
+
+---
+
+## まとめ（最終報告・2026-12-08）
+
+PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**main へのマージと本番反映はまだ**）
+プレビュー: https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app
+
+### 段階ごと
+| 段階 | やったこと | 確認 | やらなかったこと・理由 |
+|---|---|---|---|
+| 1 削除 | ダウンローダー系 127 件を本番の索引から削除。同じリポジトリを今後取り込まない設定を追加 | 127 件とも本番で 404。収録件数 10,290 → 10,163 | 別リポジトリの 7 件は消していない（判断待ち） |
+| 2 取り込み | 独自スキルの取り込みを1本にまとめ、日付・カテゴリ・出どころを SKILL.md の先頭で指定できるようにした | 本番の独自スキル 133 件を入れ直して、前後で差分 0 | サイト限定の 3 件は公開リポジトリに足していない（もともと非公開） |
+| 3 新着 | トップの新着、/new、/new/all、/feed.xml。sitemap の更新日を実際の日付に | プレビューで表示・RSS 50 件・sitemap を確認 | — |
+| 4 検索対策 | 題に一言説明、説明文を 120 字以内、h1 を1つに、インストール欄、関連スキル。独自スキルの ZIP に references/ を同梱 | プレビューで ZIP に references/ が入ることを確認 | AI で短い題を作る案は未実行（費用の判断待ち） |
+| 5 表記 | 件数は実数、「◯選」は実数、社名は「株式会社ALSEL」、余分な空白 | 対象ページに古い表記が残っていないことを機械的に確認 | 事実か確かめられない文面は変えていない（判断待ち） |
+| 6 翻訳 | 壊れた翻訳 389 件に注意書きを出し、検索に載せない設定（noindex・sitemap から除外）。削除はしていない | プレビューで注意書き・noindex・sitemap を確認 | 翻訳のやり直しは未実行（費用の判断待ち） |
+| 7 まとめ | /guide 配下と /ranking 配下の 26 ページ。順位は品質スコアで機械的に。選び方を各ページに明記 | プレビューで 26 ページ表示、存在しない URL は 404 | 「使ってみた」の類は書いていない |
+| 8 計測 | ダウンロード・コマンドのコピー・GitHub へのクリック・find-skills のコピーの4種類 | ローカルで4種類が記録されることを確認 | GA4 の管理画面の設定はこちらではできない |
+| 9 こまかい修正 | 本番以外のホストを noindex、本番の vercel.app を 301、npm 公開を毎週月曜と手動に、TODO の期限切れ2件を整理 | プレビューで noindex を確認。301 はローカルで確認 | npm 公開のワークフローは実行していない（公開と main への書き込みが起きるため） |
+| 10 判断を受けての直し | 壊れた訳 318 件を Haiku 5.5 で訳し直し（284 件が直った）。原本が参照だけの 71 件を本物で入れ直し（65 件。6 件は非表示）。題が途中で切れる 6,769 件に短い題。クレジット文を「ALSEL が作成」に。プレビューでは計測タグを読み込まない | 本番データを点検し直して、印つきは 389 → 34 件。プレビューで表示を確認 | 直らなかった 34 件は注意書きと noindex のまま。別リポジトリのダウンローダー 7 件は触っていない |
+
+### 削除件数とバックアップ（`data/backups/`。git には入らない）
+- 削除: **127 件**（serpdownloaders/skills 由来）。ほかに削除したデータは無い。
+- `20261208-204915-pre-stage1/` … 作業前の索引全体（15,528 件）と設定
+- `20261208-205142-removed-serpdownloaders__skills/` … 削除した 127 件の全項目
+- `20261208-205953-originals-pre-stage2/` … 入れ直す前の独自スキル 134 件
+- `20261208-211855-find-skills-pre-stage5/` … find-skills の説明文を直す前
+- `20261208-212515-translation-flags/` … 389 件に印を付ける前の値と設定
+- `20261208-214854-find-skills-pre-stage9/` … find-skills の本文1行を直す前
+- `20261208-224740-retranslate/` … 訳し直した 284 件の、書き換え前の日本語訳と印
+- `20261208-224816-reingest-pointers/` … 入れ直した 65 件・非表示にした 6 件の、書き換え前の全項目
+- `20261208-224942-short-titles/` … 短い題を入れる前の設定と値
+
+### プレビューで見てほしいページ
+- トップ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ （新着、まとめの枠、件数、スマホ幅のヘッダー）
+- 新着 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/new ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/new/all ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/feed.xml
+- スキルページ（公開スキル） https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/pdf （題、インストール欄、関連スキル）
+- スキルページ（独自） https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/amazon-a-plus-content-brief （ZIP の中身、クレジット）
+- 翻訳が途中まで https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/ppt-as-code ／ 訳されていない https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/persistent-user-settings-with-fallback ／ 原本と対応しない https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/marketing-skills-5d562e
+- まとめ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/agent-skills-toha ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/claude-skills-osusume ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/claude-code-skills ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/codex-skills
+- 職種別 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/shokushu/ec-unei ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/shokushu/eigyo
+- ランキング https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ranking ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ranking/ecommerce-marketing
+- 表記 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/alsel-ec-skills ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/why ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/about ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/find-skills
+
+### プレビューで確認した結果（2026-12-08）
+- まとめ・ランキング 26 ページ 200、h1 は各1つ、構造化データあり。存在しない URL は 404。
+- 全ページの応答に `X-Robots-Tag: noindex, nofollow`。canonical と sitemap の URL は `agent-skills.jp`。
+- sitemap: 9,824 URL（スキル 9,774）。削除した 127 件・印を付けた 389 件は 0 件。
+- 独自スキルの ZIP に references/ が入っている（amazon-a-plus-content-brief: 6 ファイル）。
+- 印を付けたページ: noindex と注意書きが出る。「原本と対応しない」ページは日本語の本文を出さない。
+- プレビューにも GA のタグが入っていた → 段階10 で、プレビューでは読み込まないようにした。
+
+### 決まったこと（2026-12-08 の返答）
+- クレジット文: 「動画」という書き分けはやめる。`video` と `editorial` はどちらも「【ALSEL独自スキル】株式会社ALSEL が作成したオリジナルスキルです。」（`field` はこれまでどおり）。
+- 翻訳のやり直しと必要な直しは Claude Haiku 5.5 で実行 → 段階10。
+- 事実か確かめられない文面（「日本最大」「唯一のサービス」など）は、いまのままでよい。
+
+### 決まったこと（2026-12-08 の 2 回目の返答）
+- main へのマージと本番反映: OK。
+- 別リポジトリのダウンローダー 7 件: 消す → 段階11。
+
+### 残っている小さいもの
+/guide/claude-skills-osusume の題「おすすめ」（中身は機械的な順位）／職種別ページの語（`guide.ts`）／GA4 の管理画面でのカスタム ディメンション登録／GitHub の Secret `NPM_TOKEN`（未使用。消してよい）／スキルページが毎回サーバーで描画されている件（段階0）。
+
+---
+
+## 段階0 状態確認（2026-12-08）
+- リポジトリの場所: `~/agent-skills.jp/agent-skills-jp`（1つ上の `~/agent-skills.jp` は git 管理外の作業フォルダ）。
+- 開始時点: ローカル main は `0d7e0a6`、origin/main は `b85869d`（2026-08-01）で **ローカルが7コミット遅れ**。ローカルにだけあるコミットは無し。fast-forward で origin/main に合わせた。
+  - 取り込んだ7コミットの中身: npm 公開を trusted publishing（OIDC）へ変更、`npm-token-reminder.yml` の削除、npm 11 固定、find-skills CLI v0.1.12。
+- 未コミットの変更: 無し。未追跡ファイル5件はそのまま残した（コミットもしていない）。
+  - `docs/agent_skills_license_status_actual.md` / `docs/current_distribution_actual.md` / `docs/option_a_result.md` / `docs/option_b_result.md` / `docs/skills_sh_research.md`（いずれも2026-05-16の調査メモ）
+- stash 無し。
+- 本番Meilisearch: v1.11.3、ドキュメント 15,528 件（うちサイト表示 10,290 件）。GitHub の索引（skills-index.json、2026-06-06 生成）と件数が一致しており、6月以降に本番データは変わっていなかった。
+- lint / 型チェック / build の基準: 作業前の状態で3つとも通ることを確認。
+
+### 気づいたこと（段階の外。報告に載せる）
+- スキルページ（/skill/[slug]）は `revalidate = 86400` と書いてあるが、実際にはキャッシュされておらず毎回サーバーで描画されている（応答ヘッダが `private, no-store`、build の表でも ƒ Dynamic）。`generateStaticParams` が無い動的ルートのため。削除が即時に効く利点はあるが、表示速度とクロール効率の面では不利。直すかどうかは判断が要るので変更していない。
+
+## 段階1 ダウンローダー系スキルの削除（2026-12-08 完了）
+### やったこと
+1. 索引全体のバックアップ: `data/backups/20261208-204915-pre-stage1/`（skills.jsonl 15,528件・settings.json・stats.json・MANIFEST.json）
+2. 対象の書き出し: `data/backups/20261208-205142-removed-serpdownloaders__skills/`（removed.jsonl＝全項目つき127件、slugs.txt、summary.json）
+3. 本番から削除: delete-batch で **127件**（Meilisearch task 41 succeeded）。
+4. 再発防止: `packages/pipeline/excluded_repos.txt` を新設し `serpdownloaders/skills` を登録。`config.py` に `is_excluded_repo()` を足し、収集(01)・正規化(02)・投入(07)・索引公開(11) で除外するようにした。ローカルの過去データ（data/*.jsonl）に残っていても 07 で投入されない。
+5. `skills-index.json` を 11_publish_index.py で作り直した（10,290 → 10,163件、対象リポジトリ 0件、ALSEL独自 134件のまま）。
+
+### 確認した結果
+| 項目 | 前 | 後 |
+|---|---|---|
+| 索引全体 | 15,528 | 15,401 |
+| サイト表示件数 | 10,290 | 10,163 |
+| 対象リポジトリの残り | 127 | 0 |
+| その他 | 2,215 | 2,126 |
+| 音声・動画・メディア | 181 | 152 |
+| ソフトウェア開発 | 2,321 | 2,319 |
+| LLM・AI開発 | 2,035 | 2,033 |
+| 個人生産性 | 281 | 279 |
+| DevOps・インフラ | 670 | 669 |
+| EC・マーケティング | 415 | 414 |
+| 教育・学習 | 60 | 59 |
+
+- 削除した127件のURLを全部たたき、**127件とも 404**（代表5件: vimeo-video-downloader / loom-video-downloader / instagram-downloader / tiktok-video-downloader / bilibili-downloader）。スキルページはキャッシュされていないため即時に 404 になった。
+- トップの「現在 ◯ 件を収録」: 10,290 → 10,163 に変わったことを本番で確認（5分キャッシュの更新後）。
+- 検索API（/api/search）: 対象リポジトリのスキルが出ないことを確認。
+
+### 別リポジトリ由来で slug か name に downloader を含むもの（消していない・7件）
+| slug | リポジトリ | カテゴリ | ライセンス |
+|---|---|---|---|
+| youtube-downloader | nordeim/Prompt-Engineering | 音声・動画・メディア | 不明 |
+| video-downloader | luizfosc/garimpoai | 音声・動画・メディア | 不明 |
+| music-downloader | nymbo/skills | 音声・動画・メディア | 不明 |
+| video-downloader-fe1543 | davila7/claude-code-templates | 音声・動画・メディア | MIT |
+| video-transcript-downloader | steipete/agent-scripts | 音声・動画・メディア | MIT |
+| bilibili-downloader-06feff | 958877748/skills | 音声・動画・メディア | 不明 |
+| youtube-downloader-05574e | daymade/claude-code-skills | 音声・動画・メディア | MIT |
+
+→ 消すかどうかは依頼者の判断待ち。
+
+### 残り・注意
+- GitHub の `skills-index.json`（find-skills が読む）は main にマージするまで古いまま（削除済み127件が載っている）。マージ後に更新される。
+
+## 段階2 取り込みスクリプトの改修（2026-12-08 完了）
+### やったこと
+- 共通モジュール `packages/pipeline/originals.py` を新設。ドキュメントの組み立て・投入・差分表示はここだけに置いた。
+  `packages/pipeline/09_alsel_originals.py`（既定の投入先: ローカル）と `scripts/ingest_originals.py`（既定: 本番）は、どちらもこのモジュールを呼ぶだけの入口にした。
+- slug の手書きリスト（09 に133行、ingest に30行）を廃止。`skills/<slug>/SKILL.md` を自動で走査する。
+  - find-skills は 10_register_find_skills.py が登録するので走査から外している。
+  - git に置いていないサイト限定の3件（rakuten-seo / amazon-seo-jp / rakuten-bulk-control-csv）は `data/alsel_originals/` にだけあるため、skills/ に無い slug に限ってそこからも拾う。**この3件は公開リポジトリに足していない**（もともと非公開にしていたため。足すかどうかは判断待ち）。
+- frontmatter で指定できる項目を追加: `category`（13カテゴリ以外はエラー）、`updated_at`、`published_at`、`source_type`（field / video / editorial）、`source_url`。
+- last_updated の決め方: updated_at → published_at → `packages/pipeline/originals_dates.json` の固定日付 → 投入先に既にある値 → 実行日。
+  - 既存133件の日付（2026-05-13 が103件、2026-06-05 が30件）を本番から読み取って `originals_dates.json` に固定した。
+- 投入は丸ごと置き換え。サイト側の制御用項目（`noindex` / `translation_issue`）だけは既存の値を引き継ぐ。
+- `--dry-run` で「投入したら変わる点」を表示できるようにした（何も書き込まない）。
+- スキルページの「詳細情報」に、`source_url` があるときだけ「参考元」を出すようにした（外部リンクは nofollow）。
+- 本番の索引設定: 表示項目（displayedAttributes）に `source_type` と `source_url` を追加した（再索引は発生しない変更）。
+- テスト `packages/pipeline/tests/test_originals.py`（8件）。README に手順を追記。
+
+### 確認した結果
+- 入れ直し前後の比較: 本番の独自スキル134件（find-skills 含む）を投入前に保存 → 133件を入れ直し（task 43 succeeded）→ 投入後と突き合わせて **全項目が一致（差分0）**。
+  - 投入前の保存先: `data/backups/20261208-205953-originals-pre-stage2/originals.json`
+- skills/ と data/alsel_originals/ で重なる130件の SKILL.md は中身が同一であることを確認（読み取り元を skills/ に替えても変わらない）。
+- テスト8件、lint、型チェック、build すべて通過。
+
+### クレジット文の案（判断待ち。今はこの文面でコードに入っている。該当スキルはまだ0件なので、サイトには出ていない）
+- field（今のまま）:
+  「【ALSEL独自スキル】株式会社ALSEL が、19年・5,000社超の EC 支援で得たノウハウをもとに開発したオリジナルスキルです。」
+- video（案）:
+  「【ALSEL独自スキル】公開されている動画で紹介された手法をもとに、株式会社ALSEL が Agent Skill として再構成したスキルです。」
+- editorial（案）:
+  「【ALSEL独自スキル】株式会社ALSEL の Agent Skills 編集部が作成したスキルです。」
+- 文面を変えるときは `packages/pipeline/originals.py` の `CREDIT_LINES` を直す。
+
+### 残り・注意
+- `skills/` の下に、名前に空白が入った空のフォルダが1つある（2026-06 の投入時にできたもの。git 管理外・中身なし）。走査では無視される。消していない。
+- skills/ 配下の100件には `references/` があるが、取り込むのは SKILL.md だけ（これまでと同じ）。
+
+## 段階3 新着を見せる（2026-12-08 完了・プレビュー確認待ち）
+### やったこと
+- トップに「新着スキル」を追加（ALSEL独自の更新日の新しい順・9件・更新日つき）。位置は「EC特集」の下、「カテゴリから探す」の上。
+- `/new`（ALSEL独自の新着60件）と `/new/all`（全体の新着90件）。タブで切り替える。どちらも静的ページ（5分ごとに作り直し）にするため、切り替えは URL を分けた。
+- `/feed.xml`（RSS 2.0。ALSEL独自の新着50件。1時間ごとに作り直し）。トップと /new の `<head>` に RSS の案内タグを入れた。
+- ヘッダーとフッターに「新着」へのリンクを追加。
+- sitemap を作り直した:
+  - `revalidate = 3600` を明示（1時間ごとに作り直す）。
+  - lastModified は分かっている日付だけ出す。これまでは、更新日が空のスキル（表示中10,163件のうち6,340件）と静的ページ・カテゴリページに「生成した瞬間の日時」を入れていた。
+  - トップ・一覧・新着・カテゴリは、収録スキルの最新の更新日。文章だけのページ（About など）は lastModified を省いた。
+  - 入っていなかった `/category` `/alsel-ec-skills` `/find-skills` `/new` `/new/all` を追加。
+- 一覧系の問い合わせで本文（content_full など）を取らないようにした（カードに使う項目だけ取得）。sitemap 生成も slug と更新日だけ取る。
+- 独自スキルのクレジット文を除く・1行にまとめる等の文字列ヘルパ `src/lib/text.ts`、日付表示 `src/lib/format.ts` を追加。
+
+### 確認した結果（ローカルで本番データに対して build → 起動）
+- `/` `/new` `/new/all` `/feed.xml` `/sitemap.xml` すべて 200。
+- feed: 50件、XML として読める、pubDate あり、説明文にクレジット文は入らない。
+- sitemap: 10,187 URL。lastmod があるのは 3,842（うちスキル 3,823 = 更新日を持つスキルの数と一致）。削除したダウンローダー系は 0 件。
+- 決めたこと: 「全体」の新着は、GitHub から収集したスキルについては原本リポジトリの最終更新日（収集時点＝2026年5月の値）で並ぶ。そのことをページの説明文に書いた。更新日が空のスキルは出さない。
+
+### 残り・注意
+- 独自スキルの更新日は 2026-06-05（30件）と 2026-05-13（103件）の2種類しかないので、今の新着は同じ日付が並ぶ。今後 frontmatter に `updated_at` を書いて足したスキルが先頭に来る。
+- 本番の sitemap は、この変更が本番に出るまで古い内容（削除済み127件を含む）のまま残る可能性がある（バックグラウンドで監視中。結果は最終報告に書く）。
+
+---
+
+## 段階4 スキルページの検索対策（2026-12-08 完了・プレビュー確認待ち）
+### やったこと
+- **title**: 英語のスキル名に、説明文（description_ja）の最初の一文から機械的に作った一言説明を足す（`スキル名｜一言説明 | Agent Skills by ALSEL`）。AI は使っていない。ルールは `apps/web/src/lib/text.ts` の `taglineFromDescription`。
+  - 最初の一文を取る（かぎ括弧の中の「？」などでは切らない）→ 括弧書きを外す →「スキルです」は「スキル」に縮める。
+  - 38字以内ならそのまま。長ければ30字以内の最後の読点で切って「…」。読点が無ければ29字で切って「…」。途中で切ったものには必ず「…」が付く。
+  - スキル名がすでに日本語のもの・説明文が日本語でないもの・説明文の頭が英単語の列だけのものは、足さない（スキル名のまま）。
+- **meta description / og:description / twitter:description**: 160字での単純な切り落としをやめ、句点の位置で120字以内に収める（`skillMetaDescription`）。独自スキルのクレジット文は説明文から外す。
+- **H1 が2つ**: 本文（Markdown）の見出しを1段ずつ下げた（`MarkdownView.tsx`。# → h2、## → h3 …）。ページの h1 はスキル名の1つだけ。
+- **インストール欄を全スキルページに**: `SkillInstall.tsx`。これまでの欄は索引に無い項目（install_command）を見ていたため、1件も表示されていなかった。
+  - 本サイトから配布できるもの（寛容ライセンス・ALSEL独自）: Claude Code / Codex / Gemini CLI を切り替えるタブ、コピーできるコマンド（ZIP を取って個人用スキルフォルダに展開）、ZIP と SKILL.md のダウンロード。
+  - 配布できないもの: ライセンスの注意書き、原本リポジトリから入手して置く手順、GitHub へのボタン。
+  - 置き場所は公式ドキュメントで確認した（確認日 2026-12-08）: Claude Code `~/.claude/skills/`、Codex `~/.agents/skills/`、Gemini CLI `~/.gemini/skills/`。
+- **関連スキル**: 「同じカテゴリの品質スコア上位」から、「スキル名の語が近いもの（同じカテゴリを優先）」へ（`getRelatedSkills`）。近いものが3件に満たないときだけ、「同じカテゴリ（◯◯）のスキル」を別枠で出す。選び方をページに書いた。
+- **ついでに直したこと**
+  - ALSEL独自スキルの ZIP に `references/` が入っていなかった（SKILL.md だけだった）→ 下位フォルダも入れる。Vercel の関数に `skills/` を同梱する設定を `next.config.ts` に足した。**プレビューで ZIP の中身を要確認。**
+  - 原文が日本語のスキルで「日本語訳 / 英語原文」の切り替えと「英語原本 SKILL.md」のボタンが出ていた → 切り替えを出さず、ボタンは「SKILL.md をダウンロード」の1つに。
+  - 使われなくなった `InstallCommand.tsx` を削除。
+
+### 確認した結果（本番データ 10,163件に対して機械的に計算＋ローカルで表示確認）
+- title: 一言説明が付くもの 9,863件（うち一文がそのまま入るもの 3,261件、途中で切って「…」が付くもの 6,602件）。スキル名のままのもの 300件。
+- meta description: 120字を超えるもの 0件。句点などで終わるもの 9,028件、「…」で終わるもの 890件（最初の一文だけで120字を超える）。
+- ローカルで10ページ（独自2・寛容4・その他4）を確認: h1 は各1つ、インストール欄あり、og:description は description と同じ。
+- ZIP: 独自スキルは references/ 入り（例 amazon-a-plus-content-brief）。寛容ライセンスは SKILL.md + README.md。配布不可は 403 のまま。
+- lint・型チェック・build 通過。
+
+### 判断が要ること: AI で短い題を作る案（未実行・費用の見積もりだけ）
+- 機械的な方法では、約65%（6,602件）が途中で切れた題になる。AI で「30字以内の一言説明」を作れば、切れない題にできる。
+- 対象 10,163件。入力は1件あたり指示文＋スキル名＋説明文（平均165字）、出力は1件あたり30字前後。
+- 概算（入力 約530万トークン・出力 約60万トークンと見積もった場合。価格は2026-11-03時点の表）:
+  - Claude Haiku 5.5: 約 $0.8（Batch で約 $0.4）
+  - Claude Sonnet 5.5: 約 $17（Batch で約 $8）
+  - Claude Opus 5.5: 約 $33（Batch で約 $17）
+  - いまのパイプラインが指定している Claude Haiku 4.5: 約 $8（Batch で約 $4）
+- 新しいモデルは思考の分だけ出力トークンが増えるので、実額は上の2〜3倍まで見ておく。日本語のトークン数は1字=1.3トークンで多めに見た推定で、実測ではない。
+- やる場合は、結果を索引の新しい項目（例 title_ja）に入れ、無ければいまの機械的な題に戻る形にする。
+
+### 残り・注意
+- スキルページは実際には毎回サーバーで描画されている（`revalidate = 86400` は効いていない）。今回は変えていない。関連スキルの検索が1回増えた分、1ページあたりの Meilisearch への問い合わせは 2回 → 3〜4回。
+
+---
+
+## 段階5 表記と数字の統一（2026-12-08 完了・プレビュー確認待ち）
+### 決めたこと
+- 収録件数は、取れるところでは**実数**を出す（「10,163 件」）。「約」「超」は付けない。表記は `apps/web/src/lib/site-copy.ts` の1か所にまとめた。
+- 件数が取れなかったとき（検索サーバーに届かなかったとき）と、あとから書き換えられない文面（npm パッケージの説明、find-skills の SKILL.md）は「10,000 件超」「7,000 件超」に統一。2026-12-08 時点の実数は、収録 10,163 件・寛容ライセンス（本文をダウンロードできるもの）7,196 件。
+- 「◯選」は実数。ALSEL独自・EC実務スキル（カテゴリが EC・マーケティングの独自スキル）は 133 件なので「ALSEL独自・EC実務スキル133選」。スキルが増えれば自動で変わる。件数が取れなかったときは「ALSEL独自・EC実務スキル集」。
+- 社名は「株式会社ALSEL」。英語の法人名（ALSEL Inc.）は構造化データ（JSON-LD の legalName）にだけ残した。
+
+### やったこと
+- 「100選」→ 実数: フッター（layout.tsx）、/alsel-ec-skills の題・説明文、llms.txt。
+- 件数の決め打ち「6,800」（取得失敗時の表示。6か所）と「約 ◯ 件」「◯ 件超」を、上の決めごとに合わせた: トップ、/why、/about、/directory、/find-skills、llms.txt、OG画像。
+- カテゴリ数「12 カテゴリ」→ 定義から数えて「13 カテゴリ」（/category の説明文、llms.txt）。
+- 社名: 「株式会社 ALSEL」（空白入り）→「株式会社ALSEL」（/privacy、/terms、/find-skills、find-skills の SKILL.md と README、deploy/README）。フッターの「© 2026 ALSEL Inc.」→「© 2026 株式会社ALSEL」。llms.txt の「株式会社ALSEL（ALSEL Inc.）」→「株式会社ALSEL」。find-skills CLI の README のライセンス表記も同じ。
+- 余分な空白: 「を、 日本語で」の原因は、見出しの途中に入れた改行タグ（検索結果などでは空白になる）。改行タグをやめ、後半を「PCでは改行される枠」に入れた（トップ・/why・/find-skills・/alsel-ec-skills）。ほかに、文の途中の改行が空白になっていた箇所を詰めた（トップ・/why・/about・/find-skills・/alsel-ec-skills・/takedown・/terms）。
+- find-skills CLI のヘルプ文「約 4,000 件インデックス」→「10,000 件超のインデックス」。
+- **本番データ**: find-skills の説明文（「11,000件超」「8,600件超」）を、SKILL.md の今の文面（「10,000件超」「7,000件超」）に更新。バックアップ `data/backups/20261208-211855-find-skills-pre-stage5/`。変えたのは説明文と本文の項目だけ（更新日はそのまま）。
+- `skills-index.json` を作り直した（10,163件。find-skills の説明文が新しい文面になった）。
+
+### 確認した結果
+- ローカルの build で、/ /why /about /alsel-ec-skills /find-skills /category /directory /llms.txt に「100選」「6,800」「株式会社 ALSEL」「約◯件」が残っていないことを機械的に確認。「133選」「13 カテゴリ」「© 2026 株式会社ALSEL」になっている。
+- サイトの文面で、句読点のあとに余分な空白が残っている箇所は 0（スキルの説明文そのものに入っている空白は対象外）。
+- lint・型チェック・build 通過。
+
+### 変えなかったこと（判断待ち）
+- 「19年・5,000社」「19年・5,000社以上」「19年・5,000社超」の3通りが混ざっている（フッター・トップ・/alsel-ec-skills は「5,000社」、llms.txt は「5,000社以上」、独自スキルのクレジット文と find-skills は「5,000社超」）。どれが正しいか分からないので触っていない。
+- 事実かどうか確かめられない文面（もとからあるもの。今回は変えていない）:
+  - 「日本最大の Agent Skills データベース」（find-skills の説明文）、「日本最大級」（llms.txt）、「唯一のサービス」（/why に2か所）
+  - 「すべて日本語化」（/why）「全件日本語化」（find-skills の説明文）… 説明文が日本語になっていないスキルが 81 件ある（段階6で扱う）
+  - 「日次でクロールし差分を反映しています」（/about）、「日次で更新」（find-skills CLI の README）… 本番データの最新の更新日は 2026-06-05 で、6月以降は増えていなかった
+  - /why の比較表の他社の収録件数「数百件」、PageSpeed の点数（2026-05-17 計測と明記あり）
+  - /find-skills の「裏で agent-skills.jp の検索 API が叩かれ」… SKILL.md には「npm パッケージに内蔵したインデックスを使う（外部への通信なし）」とあり、食い違っている
+- /about の「株式会社ALSEL（オルセル）」は、会社情報の欄の読みがなとして残した。
+- find-skills CLI の package.json の author（ALSEL Inc.）は、パッケージの機械向けの項目なのでそのまま。
+
+---
+
+## 段階6 翻訳が壊れているページ（2026-12-08 完了・プレビュー確認待ち）
+### 点検の対象
+- 表示している 10,163 件のうち、原文が日本語でなく、ALSEL独自でもなく、日本語訳の本文（content_full_ja）があるもの = 9,900 件。
+- 点検は `packages/pipeline/translation_check.py`（単体テスト 9 本）。原文と訳文を機械的に比べるだけで、AI は使っていない。
+
+### 基準と件数（重なりあり。合計 389 件）
+| 基準 | 中身 | 件数 |
+|---|---|---|
+| 見出しが足りない（truncated_headings） | 原文の見出し5つ以上に対して訳の見出しが6割未満。または、原文8つ以上・訳が3つ以上少ない・85%未満で、訳の最後の行が文末の記号で終わっていない | 220 |
+| コードの囲みが閉じていない（unclosed_code） | 原文は ``` が偶数、訳は奇数 | 112 |
+| 原文と対応しない（source_mismatch） | 原文の本文が100字未満なのに、訳が300字以上ある | 71 |
+| 極端に短い（short） | 原文1,500字以上で、訳がその45%未満 | 70 |
+| 訳されていない（untranslated） | コード以外の文章が300字以上あるのに、かな・漢字が1割未満。原文が中国語の場合は、かなが1字も無い | 41 |
+| 同じ文の繰り返し（repeated） | 20字以上の同じ行が6回以上、かつ原文の3倍以上 | 0 |
+| AI の前置き・断り文で始まる（preamble） | 「以下が翻訳です」など | 0 |
+
+- まとめると: 途中で終わっている 281 件 / 原文と対応しない 71 件 / 訳されていないだけ 37 件。
+- 「原文と対応しない」71 件は、原本の SKILL.md が別ファイルへの参照（`../../x/SKILL.md` のような1行）だけになっているもの。日本語の説明文と本文は、翻訳のときに中身が無いまま作られた文章で、原本の内容と対応していない。翻訳をやり直しても直らない。
+- 基準を決めるまでに外した誤検出: 訳文全体が ```markdown で囲まれているもの（囲みを外してから比べる）、表の見出し行やコード行の繰り返し。
+
+### やったこと
+- **本番データ**: 389 件に `noindex: true` と `translation_issue: [基準名…]` を足した（`scripts/site_fix/mark_broken_translations.py --apply`。既定は dry-run）。索引の設定に `noindex`（絞り込み用）と `translation_issue`（表示用）を追加。**削除はしていない。** バックアップ `data/backups/20261208-212515-translation-flags/`（設定の変更前・変更前の値・対象 slug 一覧）。もう一度 dry-run すると、足すもの 0 件・外すもの 0 件。
+- サイト側:
+  - 対象ページの `<meta name="robots">` を `noindex, follow` に。sitemap からも外した（スキルの URL は 10,163 → 9,774）。
+  - ページに注意書きを出す。途中で終わっているもの「日本語訳は途中までしか入っていません。続きは英語原文で」／訳されていないもの「まだ日本語に訳せていません。原文のまま表示しています」／原文と対応しないもの「原本は別ファイルへの参照だけで、このページの日本語の説明は原本と対応していない可能性があります」。
+  - 「訳されていない」「原文と対応しない」ものは、日本語訳の本文と日本語版のダウンロードを出さない（原文だけにする）。
+- 取り込み側: `07_index.py` が索引を作り直すときにも同じ点検をして `noindex` / `translation_issue` を入れる。独自スキルの再取り込み（`originals.py`）でもこの2項目は消えない。
+
+### 確認した結果
+- ローカルの build で、対象4ページ（原文と対応しない1・訳されていない1・途中で終わる2）に noindex と注意書きが出ること、通常ページ（pdf）には出ないこと、sitemap に対象 389 件が1件も無いことを確認。
+- lint・型チェック・build・Python のテスト 17 本、通過。
+
+### 判断が要ること: 翻訳のやり直し（未実行・件数と費用の見積もりだけ）
+- やり直せるのは 318 件（途中で終わる 281 ＋ 訳されていない 37）。原文の合計は約 1,060 万字。うち 6 万字を超えるものが 31 件（最長 29 万字）で、1回の呼び出しでは最後まで出ないので、見出しごとに分けて訳す作りに変える必要がある（これが今回途中で切れた原因）。
+- このうち、サイトで本文を全部出せるライセンス（MIT / Apache-2.0 / BSD）のものは 182 件・約 590 万字。残り 136 件は本文を抜粋でしか出していないので、やり直す意味が小さい。
+- 概算（入力=原文÷3.5字＋指示文、出力=入力の1.2倍と置いた推定。価格は 2026-11-03 時点の表）:
+
+| モデル | 318 件すべて | 本文を出せる 182 件だけ |
+|---|---|---|
+| Claude Haiku 4.5（いまのパイプラインの指定） | 約 $23（Batch 約 $11） | 約 $13（Batch 約 $6） |
+| Claude Haiku 5.5 | 約 $2.3（Batch 約 $1.1） | 約 $1.3（Batch 約 $0.6） |
+| Claude Sonnet 5.5 | 約 $45（Batch 約 $23） | 約 $25（Batch 約 $13） |
+| Claude Opus 5.5 | 約 $90（Batch 約 $45） | 約 $50（Batch 約 $25） |
+
+- 実測ではない。分けて訳すと指示文の分が増え、新しいモデルは思考の分だけ出力が増えるので、上の2倍まで見ておく。
+- 「原文と対応しない」71 件は翻訳では直らない。いまは noindex＋注意書き＋日本語本文なしで残している。説明文（description_ja）は作られた文章のまま一覧や検索に出るので、**非表示にするか、参照先の本物の SKILL.md を取り込み直すか**の判断が要る（69 件は同じ1つのリポジトリ）。
+
+### 変えなかったこと
+- 説明文（description_ja）が日本語になっていない 81 件は、今回の点検（本文の訳）の対象外。題はスキル名だけになる（段階4）。
+
+---
+
+## 段階7 まとめページ（2026-12-08 完了・プレビュー確認待ち）
+### 作ったページ（26 URL）
+- `/guide` … まとめの入口
+- `/guide/agent-skills-toha` … Agent Skills とは（しくみ・SKILL.md の決まり・読み込まれ方・対応ツールと置き場所）＋ 全体の品質スコア上位 10 件
+- `/guide/claude-skills-osusume` … Claude 向けスキルの品質スコア上位 20 件 ＋ ALSEL独自の新着 6 件 ＋ Claude Code／Claude アプリへの入れ方
+- `/guide/claude-code-skills` … 置き場所・SKILL.md・呼び出し方・プラグイン ＋ Claude 向け×開発系4カテゴリの上位 15 件
+- `/guide/codex-skills` … 置き場所・SKILL.md・呼び出し方・足し方と止め方 ＋ OpenAI 向けの上位 15 件
+- `/guide/shokushu` と、その下に 6 ページ: `eigyo`（営業）`marketing`（マーケティング）`ec-unei`（EC運営）`keiri-somu`（経理・総務）`design`（デザイン）`kaihatsu`（開発）
+- `/ranking` と `/ranking/[category]`（13 カテゴリ。各 20 件）
+
+### 選び方（全ページ共通。ページの「選び方」欄にも同じことを書いてある）
+- 対象は、表示中・noindex でない・寛容ライセンス（本文をサイトで読めるもの）・日本語の説明文があるもの。
+- 並び順は 品質スコア → リポジトリのスター数 → 更新日。同じリポジトリからは 2 件まで。
+- ALSEL独自スキルは品質スコアを計算していない（一律 100 を入れている）ので順位には入れず、別枠で「新しい順」に出す。
+- 品質スコアの内訳（`packages/pipeline/04_score.py` のとおり）をページに書いた。スター数と更新日は収集時点の値で、収録データの最新の更新日（2026-06-05）も出している。
+- 職種別は、職種ごとに決めた語（ページに全部表示）がスキル名か日本語の説明文に入っているものを集めて、同じ順で並べる。カテゴリでも絞る（EC運営だけは絞らない）。
+  - 検索サーバーの日本語の分かち書きでは「営業」「経理」などを取りこぼす（検索では 0 件、文字の一致では 33 件）ので、候補を全部読んでサイト側で文字の一致を見ている。
+  - 英数字の語は単語として入っているときだけ数える。「EC」だけの語は使わない（無関係なスキルに当たる）。
+  - 語で機械的に選ぶので関係の薄いものが混ざる。その旨をページの冒頭に書いた。
+- 「使ってみた」の類は書いていない。各ページに「中身を動かして確かめた評価ではありません」と明記。紹介文は description_ja を文の切れ目で 140 字以内に切っただけ。
+
+### 冒頭解説
+- 公式ドキュメントを 2026-12-08 に確認した内容だけを書き、確認日と出典リンクを各ページに出している（agentskills.io の仕様、Claude Code、Claude の開発者向け・ヘルプ、OpenAI「Build skills」、Gemini CLI）。
+- 公式ページの間で食い違っていた点（自作スキルを使えるプラン、説明文の字数上限 200／1,024）は書かず、「公式の案内で確認」とした。
+- Gemini CLI は、公式サイトに「無料枠と Google One の利用者向けには 2026-06-18 に Antigravity CLI に置き換わった」と出ているので、その旨を一言入れた。
+
+### 内部リンク・構造化データ
+- トップに「まとめ・ランキングから探す」の枠。ヘッダーに「まとめ」、フッターに「まとめ・ガイド」「カテゴリ別ランキング」。
+- カテゴリページ → そのカテゴリのランキング・関係する職種別ページ・まとめ。スキルページ → カテゴリのランキング・カテゴリ一覧・Agent Skills とは・まとめ。
+- 全ページに BreadcrumbList と ItemList（一覧のスキル、または下位ページ）。sitemap と llms.txt に追加。
+
+### 確認した結果
+- ローカルの build で 26 ページすべて 200、h1 は各1つ、BreadcrumbList＋ItemList あり、canonical 正しい。定義にない `/ranking/xxx` `/guide/shokushu/xxx` は 404。
+- スマホ幅（375px）で横スクロールなし。
+- lint・型チェック・build 通過。
+
+### ついでに直したこと
+- ヘッダーのメニューが、スマホ幅で1文字ずつ縦に折り返していた（「まとめ」を足す前から幅が足りていなかった）。スマホではロゴと文字を小さくし、About を省いた（フッターにある）。
+
+### 判断が要ること・気づいたこと
+- `/guide/claude-skills-osusume` は題が「おすすめ一覧」だが、中身は機械的な順位。冒頭にそう書いてあるが、題を「ランキング」に寄せるかは表現の判断。
+- 職種別ページの「語」は私が決めた（`apps/web/src/lib/guide.ts` の `JOB_GUIDES`）。足す・外すはここを直すだけ。
+- EC運営ページは、公開スキルに合うものが少ない（語に合うのは Shopify の開発向けが中心）ので、ALSEL独自スキルを先に出している。
+- 営業・経理総務は候補が少なく（53 件・数十件）、下位は品質スコア 50 点（スター数が取れていないリポジトリ）のものが並ぶ。
+- 収集スキルの説明文のうち 6 件に、原文に無さそうな「EC事業では…」という一文が入っている（EC と関係ないカテゴリのスキル）。翻訳時に足された文とみられる。今回は触っていない。
+- まとめページは1日1回の作り直しを指定したが、全ページ共通の枠（5分）に引かれて、実際は5分ごとに作り直される。
+
+---
+
+## 段階8 計測（2026-12-08 完了・プレビュー確認待ち）
+### やり方
+- いまの GA4 の入れ方（`layout.tsx` の `@next/third-parties` の `<GoogleAnalytics>`。ID は環境変数 `NEXT_PUBLIC_GA_ID`）はそのまま。同じ dataLayer に `gtag('event', …)` の形で積む（`apps/web/src/lib/analytics.ts` の `trackEvent`）。
+- GA の ID が入っていない環境（ローカルなど）では何も送らない。
+
+### イベント名と付けている値
+| イベント名 | いつ | 付けている値 |
+|---|---|---|
+| `skill_download` | スキルをダウンロードしたとき | `slug` / `variant`（`ja`=日本語版 SKILL.md、`en`=英語版（原本）SKILL.md、`zip`=ZIP）/ `location`（`install`=インストール欄、`body`=本文の上のボタン、`home`=トップ、`find_skills_page`=/find-skills） |
+| `install_copy` | スキルページのインストール用コマンドをコピーしたとき | `slug` / `target`（`claude`・`codex`・`gemini`） |
+| `github_click` | GitHub の原本・リポジトリ・ライセンスへのリンクを押したとき | `slug` / `location`（`install`・`detail_repo`・`detail_license`・`detail_button`・`body_license`・`body_raw`・`body_repo`・`footer`） |
+| `find_skills_install_copy` | /find-skills のインストール用コマンドをコピーしたとき | `target`（`claude`・`codex`・`gemini`）/ `method`（`zip`・`skill_md`） |
+
+- この段階で足したのは、`find_skills_install_copy` の配線、トップと /find-skills の find-skills ZIP ダウンロード（`skill_download`）、SKILL.md が1種類しか無いスキルの `variant` の出し分け（原文が日本語なら `ja`、そうでなければ `en`）。ほかは段階4で入れてある。
+- `variant` の `ja` は「日本語の SKILL.md」という意味。ALSEL独自スキル（原文が日本語）のダウンロードも `ja` になる。
+
+### 確認した結果
+- ローカルで、/find-skills と スキルページのボタン・リンクを押して、上の4種類が期待どおりの値で dataLayer に積まれることを確認（GA には送っていない）。
+- 本番サイトに GA4 のタグが入っていることは確認済み。
+- lint・型チェック・build 通過。
+
+### 残り（管理画面での作業。こちらではできない）
+- GA4 の管理画面で、`variant` `location` `target` `method` `slug` を「カスタム ディメンション（イベント スコープ）」に登録しないと、レポートで内訳を見られない（イベントの回数は登録なしでも見える）。
+- 目標にしたいイベント（例 `skill_download`）は、管理画面で「キーイベント」に指定する。
+- プレビュー環境に GA の ID が入っているかは未確認。入っていると、プレビューでの操作も本番の集計に混ざる。
+
+---
+
+## 段階9 こまかい修正（2026-12-08 完了・プレビュー確認待ち）
+### やったこと
+- **本番以外のホストを検索に載せない**（`apps/web/next.config.ts`）
+  - ホスト名が `agent-skills.jp` でない応答すべてに `X-Robots-Tag: noindex, nofollow` を付ける（プレビュー、`agent-skills-jp.vercel.app`、デプロイごとの URL、localhost）。
+  - 本番デプロイ（`VERCEL_ENV=production`）のときだけ、`agent-skills.jp` 以外のホストへのアクセスを `https://agent-skills.jp` の同じパスへ 301。プレビューのデプロイは転送しないので、プレビュー確認はそのままできる。
+- **npm 公開のワークフロー**（`.github/workflows/publish-find-skills.yml`）
+  - `actions/checkout@v4` → `@v7`、`actions/setup-node@v4` → `@v7`、Node.js 20 → 26（2026-10 からの LTS。npm 11 が同梱なので「npm を 11 に上げる」手順は削除）。
+  - 動くとき: main への push ごと → 毎週月曜 09:17（日本時間）と手動。
+  - 定期実行は、前回の公開コミットから `packages/find-skills-cli/` と `skills-index.json` に変更が無ければ公開しない。手動は従来どおり必ず公開する。
+  - 同時実行を防ぐ設定（concurrency）を追加。
+- **docs/TODO.md の期限切れ2件**
+  - 「Actions の更新（8月中）」… 期限切れのまま未対応だった → 今回対応して「済み」へ。
+  - 「NPM_TOKEN 再発行」… 不要になっていた。npm 公開は 2026-08-01 に trusted publishing（OIDC）へ切り替え済みで、ワークフローはトークンを使っていない。GitHub の Secret `NPM_TOKEN`（2026-05-16 登録）は残っているが未使用（消してよい）。
+- **公開タイミングの説明を実態に合わせた**
+  - `docs/github-actions-templates/README.md`（NPM_TOKEN を前提にした古い手順 → 今の動きの説明に書き換え）
+  - `packages/find-skills-cli/README.md`（「日次で更新…自動 publish」→「変更があった週の月曜に公開」）
+  - `skills/find-skills/SKILL.md`（「データ更新: 日次」→「不定期。npm のページで公開日を確認できる」）。この1行は本番の find-skills ページにも出るので、本番データの本文も同じ文面に更新した（変わった項目は本文と文字数だけ。バックアップ `data/backups/20261208-214854-find-skills-pre-stage9/`）。
+
+### 確認した結果（ローカル。Host ヘッダーを変えて確認）
+| build の種類 | アクセスしたホスト | 結果 |
+|---|---|---|
+| 本番（`VERCEL_ENV=production`） | `agent-skills.jp` | 200。noindex ヘッダーなし |
+| 本番 | `agent-skills-jp.vercel.app`、デプロイごとの URL | 301 → `https://agent-skills.jp` の同じパス（`/`、`/skill/…`、`/robots.txt`、`/sitemap.xml`、ZIP の API。パスと ? 以降はそのまま） |
+| プレビュー（`VERCEL_ENV=preview`） | プレビューのホスト、localhost | 200。`X-Robots-Tag: noindex, nofollow` あり。転送なし |
+| プレビュー | `agent-skills.jp` | 200。noindex ヘッダーなし |
+- ワークフロー: YAML として読めること、「変更が無ければ公開しない」判定を手元で実行して「変更あり → 公開する」になること（前回の公開は 2026-08-01 の v0.1.12）を確認。
+- lint・型チェック・build・Python テスト（17件）通過。
+
+### 確認できていないこと
+- ワークフローは GitHub 上で実行していない（実行すると npm に公開され、main にコミットが入るため）。main に入ったあと、Actions の画面から手動で1回動かして確認する必要がある。
+- 301 と noindex は Vercel 上では未確認（プレビューで noindex を確認する。301 は本番反映後に `agent-skills-jp.vercel.app` を開いて確認）。
+
+### 気づいたこと
+- Actions の実行履歴: 2026-06-05・06-08・08-01 の push 実行は失敗、2026-08-01 の手動実行は成功（v0.1.12）。npm の最新は 0.1.12。
+- いま npm にある 0.1.12 の内蔵データは 8月時点のもので、段階1で消した 127 件が入ったまま。main に入ったあとの最初の公開で入れ替わる。
+- GitHub の定期実行は、リポジトリに 60 日動きが無いと自動で止まる（GitHub の仕様）。止まったら Actions の画面から有効にし直す。
+- 本番の 301 は、本番デプロイの「デプロイごとの URL」にも効く（過去の本番デプロイを URL で直接見る、ができなくなる）。
+
+---
+
+## 段階10 判断を受けての直し（2026-12-08）
+依頼者の返答（クレジット文は「うちが作った」に／Haiku 5.5 で／必要な直しをやる／確かめられない文面はそのまま）を受けて実行。
+
+### 1. クレジット文
+- `video` と `editorial` を同じ文面「【ALSEL独自スキル】株式会社ALSEL が作成したオリジナルスキルです。」にした（`packages/pipeline/originals.py` の `CREDIT_LINES`）。`field` は変更なし。該当スキルはまだ 0 件。
+
+### 2. 壊れた日本語訳の訳し直し（318 件 → 284 件が直った）
+- 途中で切れていた原因は、長い本文を 1 回で訳して出力の上限に当たっていたこと。`packages/pipeline/translate_chunks.py` を新設し、見出し・空行の位置で 6,000 字ずつに分けて訳す方式にした（2,131 かたまり・約 989 万字）。
+  - frontmatter は訳さずそのまま。コードの囲みは AI に渡さず、印（`<<<CODE_BLOCK_1>>>`）に置き換えて頼み、訳のあとで**原文のコードをそのまま戻す**（コードを渡すと、落とされたり書き換えられたりした）。
+  - かたまりごとに、見出しの数・印の並び・日本語になっているかを機械的に確かめ、合わなければ 3 回まで頼み直す。1 つでも通らないかたまりがある本文は書き込まない。
+  - `08_translate_body.py`（今後の一括翻訳）も同じ部品を使うように変え、モデルを Haiku 5.5 にした（一括翻訳そのものは実行していない）。
+- 訳したあと、段階6と同じ点検（`translation_check.py`）をかけ、通った 284 件だけ本番に書き込んで、noindex と注意書きを外した。
+- 直らなかった 34 件（注意書きと noindex のまま）: 訳したが点検に通らない 13 件（原文がテンプレートだけ・frontmatter だけ、など）／一部のかたまりが訳せなかった 21 件（日本語にならない 14、見出しやコードの数が合わない 7）。
+- 費用: 記録のある分で入力 約 226 万・出力 約 196 万トークン＝約 $1.2。ほかに、途中で止めた最初の実行の分（記録が残っていない。件数から見て $1 前後）。見積もり（約 $2.3、2 倍まで）の範囲内。**正確な額は Anthropic の管理画面で確認してほしい。**
+
+### 3. 原本が「別ファイルへの参照 1 行」だけの 71 件
+- 原因は、リポジトリ内のシンボリックリンク（`.gemini/skills/x/SKILL.md` → `../../../team/skills/x/SKILL.md`）を本文として取り込んでいたこと。説明文と本文は、中身が無いまま作られた文章だった。
+- 65 件: 参照先の本物の SKILL.md を GitHub から取り、原文の説明文・本文を差し替えて、Haiku 5.5 で訳し直した（`scripts/site_fix/reingest_pointer_skills.py`）。`repo_path` と `raw_url` も本物のパスに直した。点検に通ったので noindex と注意書きを外した。
+- 6 件（run-6c9762 / status / resume / loop / init / review）: 参照先がリポジトリから無くなっていた。作られた説明文を出し続けないよう、**非表示**にした（既存の非表示用の項目 `is_off_topic` を使用。削除はしていない。全項目のバックアップあり）。
+- スター数・更新日・品質スコア・カテゴリは触っていない（このリポジトリはスター数が 0 のまま入っている。実際は 3 万超。スコアの取り直しは別の作業）。
+- 収集の側（シンボリックリンクを本文として取り込む）は直していない。次に収集し直すと同じものがまた入り、点検で「原本と対応しない」の印が付く。
+
+### 4. 題の一言説明（title_ja）
+- 機械的に作る題が途中で切れる（「…」が付く）か、作れずスキル名だけになる 6,782 件に、Haiku 5.5 で一言説明を作った（`scripts/site_fix/make_short_titles.py`、ルールは `packages/pipeline/short_title.py`）。
+  - 条件: 全角換算で 30 字以内（半角は 0.5 字）、かなを含む、「…」「。」で終わらない、「〜スキル」で終わらない、説明文に書いてあることだけを使う。合わないものは 1 回頼み直し、それでも合わなければ入れない。
+  - 説明文に無い評価語（最強・完全・簡単 など）が入っていないかを機械的に確かめ、1 件を外した。
+- 本番に入れたのは 6,769 件。入れなかったものは、これまでどおり機械的な題。
+- サイトは、`title_ja` があればそれを題に使う（`skillPageTitle`）。**本番のページの題が変わるのは、このブランチが本番に出てから。**
+- 費用: 約 $0.2（入力 約 120 万・出力 約 17 万トークン）。
+
+### 5. そのほか
+- プレビューのデプロイでは計測タグ（GA）を読み込まない（`layout.tsx`。`VERCEL_ENV=preview` のとき）。
+- `skills-index.json` を作り直した（10,157 件）。
+
+### 本番データの状態（作業後に数え直した）
+| | 作業前 | 作業後 |
+|---|---|---|
+| サイトに出ているスキル | 10,163 | 10,157（6 件を非表示） |
+| 検索に載せるもの（noindex でない） | 9,774 | 10,123 |
+| 注意書きと noindex が付いているもの | 389 | 34 |
+| 短い題（title_ja）があるもの | 0 | 6,769 |
+
+- バックアップ: `data/backups/20261208-224740-retranslate/`、`data/backups/20261208-224816-reingest-pointers/`、`data/backups/20261208-224942-short-titles/`
+- `mark_broken_translations.py` を dry-run で流し直して、新しく印が付くものは 0 件。
+- lint・型チェック・build・Python テスト（45 本）通過。
+
+### プレビューでの確認（コミット d48c093 のビルド）
+- トップ: 200。収録 10,157 件。計測タグ（GA）は入っていない。`X-Robots-Tag: noindex, nofollow` あり。
+- 題: `/skill/docx-33dc21` →「docx｜Word文書（.docx）の作成・編集・変換」、`/skill/find-skills` →「find-skills｜日本語の意図から Agent Skills を発見する」。途中で切れていない。
+- 訳し直したページ `/skill/ppt-as-code`: 注意書きなし・noindex なし。
+- 入れ直したページ `/skill/marketing-skills-5d562e`: 本物の内容。注意書きなし・noindex なし。
+- 直らなかったページ `/skill/hebrew-writer`・`/skill/learning-skill`: 注意書きあり・noindex あり（これまでどおり）。
+- 非表示にした 6 件: すべて 404。
+- sitemap のスキル URL: 10,123 件（＝検索に載せる件数と一致）。
+- `/new`・`/feed.xml`・`/ranking`・`/guide/claude-skills-osusume`・`/search?q=pdf`: 200。
+
+---
+
+## 段階11 別リポジトリのダウンローダー 7 件の削除（2026-12-08）
+依頼者の OK を受けて、段階1 の表に残していた 7 件を本番の索引から削除した。
+
+- バックアップ: `data/backups/20261208-225756-removed-skills/`（removed.jsonl＝全項目つき 7 件、slugs.txt、summary.json）。
+- 削除: delete-batch で 7 件（Meilisearch task 76 succeeded）。索引全体 15,401 → 15,394、サイト表示 10,157 → 10,150、「音声・動画・メディア」152 → 145。
+- 確認: 7 件の URL はすべて本番で 404。
+- 再発防止: リポジトリごと外すと他のスキルまで消えるので、個別に外す仕組みを足した。`packages/pipeline/excluded_skills.txt`（「owner/repo パス」）に 7 件を登録し、正規化(02)・投入(07) で取り除く。本番からの削除は `scripts/site_fix/remove_skills.py`。
+- `skills-index.json` を作り直した（10,150 件）。Python テスト 47 本通過。
+

@@ -24,7 +24,7 @@ export default function TermsPage() {
       <section className="mb-8">
         <h2 className="text-xl font-bold mb-3">第 1 条 (適用)</h2>
         <p className="text-slate-700 leading-relaxed">
-          本規約は、株式会社 ALSEL(以下「当社」)が運営するウェブサイト「Agent Skills by ALSEL」(以下「本サイト」、URL: <code>https://agent-skills.jp</code>)の利用に関する条件を、本サイトを利用する全てのユーザー(以下「ユーザー」)と当社との間で定めるものです。
+          本規約は、株式会社ALSEL(以下「当社」)が運営するウェブサイト「Agent Skills by ALSEL」(以下「本サイト」、URL: <code>https://agent-skills.jp</code>)の利用に関する条件を、本サイトを利用する全てのユーザー(以下「ユーザー」)と当社との間で定めるものです。
         </p>
       </section>
 
@@ -70,7 +70,7 @@ export default function TermsPage() {
       <section className="mb-8">
         <h2 className="text-xl font-bold mb-3">第 6 条 (削除依頼)</h2>
         <p className="text-slate-700 leading-relaxed">
-          スキルの著作権者または正当な代理人は、{" "}
+          スキルの著作権者または正当な代理人は、
           <a href="/takedown" className="text-blue-600 hover:underline">/takedown</a>{" "}
           または{" "}
           <a
@@ -98,7 +98,7 @@ export default function TermsPage() {
       </section>
 
       <p className="text-slate-700 mt-12">
-        運営: 株式会社 ALSEL · お問い合わせ:{" "}
+        運営: 株式会社ALSEL · お問い合わせ:{" "}
         <a
           href="mailto:info@alsel.co.jp"
           className="text-blue-600 hover:underline"

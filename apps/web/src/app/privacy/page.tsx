@@ -62,7 +62,7 @@ export default function PrivacyPage() {
           本ポリシーに関するご質問・開示・訂正・削除のご要望は、下記までご連絡ください。
         </p>
         <p className="text-slate-700 leading-relaxed mt-3">
-          株式会社 ALSEL<br />
+          株式会社ALSEL<br />
           メール:{" "}
           <a
             href="mailto:info@alsel.co.jp"

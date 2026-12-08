@@ -1,15 +1,13 @@
 import type { Metadata } from "next";
 import { getStats } from "@/lib/meilisearch";
 import { SITE_NAME, canonical } from "@/lib/seo";
+import { skillCountText } from "@/lib/site-copy";
 
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
-  const count = stats.totalSkills > 0
-    ? stats.totalSkills.toLocaleString()
-    : "6,800";
-  const description = `Agent Skills by ALSEL の運営方針、データソース、翻訳について、運営会社情報。現在 ${count} 件のスキルを収録。`;
+  const description = `Agent Skills by ALSEL の運営方針、データソース、翻訳について、運営会社情報。現在 ${skillCountText(stats.totalSkills)}のスキルを収録。`;
   const url = canonical("/about");
   return {
     title: "About",
@@ -33,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AboutPage() {
   const stats = await getStats();
-  const total = stats.totalSkills.toLocaleString();
+  const total = skillCountText(stats.totalSkills);
   const lastUpdated = stats.lastUpdated
     ? new Date(stats.lastUpdated).toLocaleDateString("ja-JP")
     : null;
@@ -47,7 +45,7 @@ export default async function AboutPage() {
         <p className="text-slate-700 leading-relaxed">
           Agent Skills by ALSEL は、世界中の AI エージェント用スキル
           (Agent Skills) を日本語で検索・比較できる専門データベースです。現在{" "}
-          <strong>{total}</strong> 件のスキルを収録しています。
+          <strong>{total}</strong>のスキルを収録しています。
         </p>
       </section>
 
@@ -55,7 +53,7 @@ export default async function AboutPage() {
         <h2 className="text-xl font-bold mb-3">運営</h2>
         <ul className="text-slate-700 leading-relaxed space-y-1">
           <li>
-            <strong>運営:</strong> 株式会社ALSEL(オルセル)
+            <strong>運営:</strong> 株式会社ALSEL（オルセル）
           </li>
           <li>
             <strong>代表者:</strong> 齋藤竹紘
@@ -84,12 +82,10 @@ export default async function AboutPage() {
       <section className="mb-10">
         <h2 className="text-xl font-bold mb-3">データソース</h2>
         <p className="text-slate-700 leading-relaxed">
-          世界中の GitHub 公開リポジトリで公開されている SKILL.md 形式のスキルを自動収集しています。
-          Anthropic、OpenAI、Google、Vercel、Hugging Face 等の公式リポジトリから、世界中の個人開発者が公開する野良スキルまで網羅しています。
-          現時点で <strong>{total}</strong> 件 を収録しており、日次でクロールし差分を反映しています。
+          世界中の GitHub 公開リポジトリで公開されている SKILL.md 形式のスキルを自動収集しています。Anthropic、OpenAI、Google、Vercel、Hugging Face 等の公式リポジトリから、世界中の個人開発者が公開する野良スキルまで網羅しています。現時点で <strong>{total}</strong>を収録しており、日次でクロールし差分を反映しています。
           {lastUpdated && (
             <>
-              {" "}最新の更新元データ: <strong>{lastUpdated}</strong>。
+              最新の更新元データ: <strong>{lastUpdated}</strong>。
             </>
           )}
         </p>
@@ -109,8 +105,8 @@ export default async function AboutPage() {
         </p>
         <p className="text-slate-700 leading-relaxed mt-3">
           現在の内訳:{" "}
-          <strong>{stats.byLicense.permissive.toLocaleString()}</strong> 件が寛容ライセンス、{" "}
-          <strong>{stats.byLicense.restrictive.toLocaleString()}</strong> 件が制限的ライセンス、{" "}
+          <strong>{stats.byLicense.permissive.toLocaleString()}</strong> 件が寛容ライセンス、
+          <strong>{stats.byLicense.restrictive.toLocaleString()}</strong> 件が制限的ライセンス、
           <strong>{stats.byLicense.unknown.toLocaleString()}</strong> 件がライセンス未確認。
         </p>
       </section>
@@ -118,8 +114,7 @@ export default async function AboutPage() {
       <section className="mb-10">
         <h2 className="text-xl font-bold mb-3">ALSEL運営の他メディア</h2>
         <p className="text-slate-700 leading-relaxed">
-          株式会社ALSEL は本サイトのほかに、EC×AI の実務ノウハウを発信する
-          メディア{" "}
+          株式会社ALSEL は本サイトのほかに、EC×AI の実務ノウハウを発信するメディア{" "}
           <a
             href="https://uruchikara.jp/"
             target="_blank"
@@ -128,8 +123,7 @@ export default async function AboutPage() {
           >
             うるチカラ
           </a>
-          と、お酒との新しい付き合い方を提案するノンアル・節酒・禁酒の
-          ライフスタイルメディア{" "}
+          と、お酒との新しい付き合い方を提案するノンアル・節酒・禁酒のライフスタイルメディア{" "}
           <a
             href="https://nomanaichikara.jp/"
             target="_blank"

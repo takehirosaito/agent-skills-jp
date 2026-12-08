@@ -7,8 +7,12 @@
 入力:  data/translated_skills.jsonl  (06 の出力)
 出力:  data/translated_body_skills.jsonl  (content_full_ja を追加)
 
-Anthropic Messages Batches API。50% 割引適用。
-6,600 件 × 平均 1,500 token 入力 + 2,000 token 出力 ≒ $15〜30 想定。
+Anthropic Messages Batches API（50% 割引）。モデルは Claude Haiku 5.5。
+
+長い本文を 1 回で訳すと出力の上限で途中までしか返らないので、translate_chunks.py で
+見出しごとに数千字ずつに分け、かたまりごとに頼んでからつなぎ直す。
+frontmatter と大きなコードの囲みは訳さずそのまま通す。
+1 つでも訳せなかったかたまりがある本文は、日本語訳なし（原文だけ表示）にする。
 """
 
 import json
@@ -18,34 +22,17 @@ from pathlib import Path
 
 import anthropic
 
+import translate_chunks as tr
 from config import DATA_DIR
 
 INPUT_FILE = DATA_DIR / "translated_skills.jsonl"
 OUTPUT_FILE = DATA_DIR / "translated_body_skills.jsonl"
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
-MODEL = "claude-haiku-4-5-20251001"
+MODEL = tr.MODEL
 
-MIN_CONTENT_LENGTH = 200    # これより短いものは description_ja で代替
-MAX_CONTENT_LENGTH = 30000  # これより長いものはスキップ(コンテキスト/コスト)
-
-PROMPT_TEMPLATE = """以下は AI エージェント向けスキルパッケージの SKILL.md (Markdown 形式) の本文です。原文の言語は英語・中国語・韓国語・ロシア語・ドイツ語・フランス語・ポルトガル語・アラビア語など何でも構いません。
-
-タスク: 言語問わず、日本語に翻訳してください。
-
-ルール:
-- Markdown 構造を完全に保持 (見出し、リスト、コードブロック、リンク、表 等)
-- frontmatter (--- で囲まれた YAML 部分) は翻訳せずそのまま残す
-- コードブロック (``` で囲まれた部分) の中身は翻訳しない
-- コマンド、ファイル名、変数名、API 名、URL はそのまま残す
-- 専門用語は適切にカタカナ化 (API, SDK, CLI, エージェント, コンテキスト 等)
-- 自然で丁寧な日本語 (「〜できます」「〜します」)
-- 訳文の Markdown のみを返す。前置き・断り書き・質問返しは一切付けない
-
-原文:
-{content}
-
-日本語訳:"""
+MIN_CONTENT_LENGTH = 200     # これより短いものは description_ja で代替
+MAX_CONTENT_LENGTH = 400000  # 分けて訳すので長さの上限は実質なし（異常に大きいファイルだけ除く）
 
 
 def _load_body_cache() -> dict[str, str]:
@@ -65,49 +52,93 @@ def _load_body_cache() -> dict[str, str]:
     return cache
 
 
-def prepare_batch_requests(skills: list[dict]) -> list[dict]:
+def prepare_batch_requests(skills: list[dict]) -> tuple[list[dict], dict[str, list[tr.Chunk]]]:
+    """本文をかたまりに分け、訳すかたまりごとに 1 リクエストを作る。
+
+    custom_id は「<スキルの id>__<かたまりの番号>」。戻り値の 2 つ目は id → かたまりの列。
+    """
     requests_list = []
+    plans: dict[str, list[tr.Chunk]] = {}
     for s in skills:
-        content = s["content_full"]
-        requests_list.append(
-            {
-                "custom_id": s["id"],
-                "params": {
-                    "model": MODEL,
-                    "max_tokens": 8000,
-                    "messages": [
-                        {
-                            "role": "user",
-                            "content": PROMPT_TEMPLATE.format(content=content),
-                        }
-                    ],
-                },
-            }
-        )
-    return requests_list
+        chunks = tr.split_chunks(s["content_full"])
+        plans[s["id"]] = chunks
+        todo = [i for i, c in enumerate(chunks) if c.translate and tr.prepare_chunk(c.text)]
+        for n, i in enumerate(todo, 1):
+            masked = tr.prepare_chunk(chunks[i].text).masked
+            requests_list.append(
+                {
+                    "custom_id": f"{s['id']}__{i}",
+                    "params": {
+                        "model": MODEL,
+                        "max_tokens": tr.MAX_TOKENS,
+                        "thinking": {"type": "disabled"},
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": tr.PROMPT.format(
+                                    total=len(todo), index=n, content=masked, retry_note=""
+                                ),
+                            }
+                        ],
+                    },
+                }
+            )
+    return requests_list, plans
+
+
+def assemble(plans: dict[str, list[tr.Chunk]], raw: dict[str, str]) -> dict[str, str]:
+    """かたまりごとの訳をつなぎ直す。原文と構造が合わないかたまりが 1 つでもある本文は返さない。"""
+    out: dict[str, str] = {}
+    for skill_id, chunks in plans.items():
+        outputs: list[str | None] = []
+        ok = True
+        for i, c in enumerate(chunks):
+            if not c.translate:
+                outputs.append(None)
+                continue
+            prepared = tr.prepare_chunk(c.text)
+            if prepared is None:  # コードだけのかたまり
+                outputs.append(None)
+                continue
+            text = raw.get(f"{skill_id}__{i}")
+            cleaned = tr.finish_chunk(prepared, text)[0] if text is not None else None
+            if cleaned is None:
+                ok = False
+                break
+            outputs.append(cleaned)
+        if ok:
+            out[skill_id] = tr.join_chunks(chunks, outputs)
+    return out
 
 
 def run_batch_translation(client, requests_list: list[dict]) -> dict[str, str]:
+    """custom_id → 訳文（最後まで出力できたものだけ）"""
     print(f"バッチAPI投入: {len(requests_list)}件", flush=True)
-    batch = client.messages.batches.create(requests=requests_list)
-    print(f"バッチID: {batch.id}", flush=True)
-    while True:
-        time.sleep(60)
-        status = client.messages.batches.retrieve(batch.id)
-        rc = status.request_counts
-        print(
-            f"  状態: {status.processing_status} "
-            f"(succeeded={rc.succeeded}, processing={rc.processing}, "
-            f"errored={rc.errored}, expired={rc.expired})",
-            flush=True,
-        )
-        if status.processing_status == "ended":
-            break
     results: dict[str, str] = {}
-    for result in client.messages.batches.results(batch.id):
-        if result.result.type == "succeeded":
-            text = result.result.message.content[0].text.strip()
-            results[result.custom_id] = text
+    # 1 バッチは 10 万件までなので、余裕を見て 2 万件ずつに分ける
+    for start in range(0, len(requests_list), 20000):
+        part = requests_list[start:start + 20000]
+        batch = client.messages.batches.create(requests=part)
+        print(f"バッチID: {batch.id}（{len(part)}件）", flush=True)
+        while True:
+            time.sleep(60)
+            status = client.messages.batches.retrieve(batch.id)
+            rc = status.request_counts
+            print(
+                f"  状態: {status.processing_status} "
+                f"(succeeded={rc.succeeded}, processing={rc.processing}, "
+                f"errored={rc.errored}, expired={rc.expired})",
+                flush=True,
+            )
+            if status.processing_status == "ended":
+                break
+        for result in client.messages.batches.results(batch.id):
+            if result.result.type != "succeeded":
+                continue
+            msg = result.result.message
+            if msg.stop_reason != "end_turn":
+                continue  # 出力の上限で切れた・断られたものは使わない
+            results[result.custom_id] = "".join(b.text for b in msg.content if b.type == "text")
     return results
 
 
@@ -155,10 +186,14 @@ def main():
     )
 
     if skills_to_translate:
-        requests_list = prepare_batch_requests(skills_to_translate)
-        new_translations = run_batch_translation(client, requests_list)
+        requests_list, plans = prepare_batch_requests(skills_to_translate)
+        new_translations = assemble(plans, run_batch_translation(client, requests_list))
         translations.update(new_translations)
-        print(f"新規翻訳完了: {len(new_translations)}件", flush=True)
+        print(
+            f"新規翻訳完了: {len(new_translations)}件"
+            f"（訳せなかった {len(skills_to_translate) - len(new_translations)}件は日本語訳なし）",
+            flush=True,
+        )
 
     # 書き出し
     written = 0
@@ -172,7 +207,7 @@ def main():
                 # 元から日本語なので原文をコピー
                 skill["content_full_ja"] = skill.get("content_full", "")
             else:
-                # 未翻訳(短すぎ/長すぎ)
+                # 未翻訳(短すぎ/長すぎ/訳せなかった)
                 skill["content_full_ja"] = None
             f_out.write(json.dumps(skill, ensure_ascii=False) + "\n")
             written += 1

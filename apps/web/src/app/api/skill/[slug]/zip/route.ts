@@ -24,22 +24,44 @@ export function OPTIONS() {
   return new NextResponse(null, { headers: CORS });
 }
 
+// 同梱スキルのフォルダを、下位フォルダ（references/ など）も含めて読む。
+// 返り値のキーはスキルフォルダからの相対パス（例: "references/examples.md"）。
+const MAX_DEPTH = 3;
+const MAX_FILES = 200;
+
+async function readDirRecursive(
+  dir: string,
+  prefix: string,
+  depth: number,
+  files: Record<string, string>,
+): Promise<void> {
+  if (depth > MAX_DEPTH) return;
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  for (const entry of entries) {
+    if (entry.name.startsWith(".")) continue;
+    if (Object.keys(files).length >= MAX_FILES) return;
+    const abs = path.join(dir, entry.name);
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) {
+      await readDirRecursive(abs, rel, depth + 1, files);
+    } else if (entry.isFile()) {
+      files[rel] = await fs.readFile(abs, "utf-8");
+    }
+  }
+}
+
 async function loadLocalSkillDir(slug: string): Promise<Record<string, string> | null> {
+  // slug をそのままパスに使うので、フォルダ名として安全な形だけ受け付ける
+  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(slug)) return null;
   const candidates = [
     path.resolve(process.cwd(), "..", "..", "skills", slug),
     path.resolve(process.cwd(), "skills", slug),
   ];
   for (const dir of candidates) {
     try {
-      const entries = await fs.readdir(dir);
       const files: Record<string, string> = {};
-      for (const name of entries) {
-        const stat = await fs.stat(path.join(dir, name));
-        if (stat.isFile()) {
-          files[name] = await fs.readFile(path.join(dir, name), "utf-8");
-        }
-      }
-      if (Object.keys(files).length > 0) return files;
+      await readDirRecursive(dir, "", 0, files);
+      if (files["SKILL.md"]) return files;
     } catch {
       // continue
     }

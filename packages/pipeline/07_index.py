@@ -15,7 +15,8 @@ from pathlib import Path
 
 import meilisearch
 
-from config import DATA_DIR
+from config import DATA_DIR, is_excluded_repo, is_excluded_skill
+from translation_check import check as check_translation, is_target as is_translation_target
 
 # 量産テンプレ description のパターン (Auto-activating skill for ... / Triggers on: ... 系)。
 # 該当する skill は is_template=True に分類し、Web 側でデフォルト除外する。
@@ -65,6 +66,7 @@ SETTINGS = {
         "is_off_topic",
         "is_duplicate",
         "is_chinese_leak",
+        "noindex",
     ],
     "sortableAttributes": [
         "quality_score",
@@ -111,6 +113,13 @@ SETTINGS = {
         "is_off_topic",
         "is_duplicate",
         "is_chinese_leak",
+        # 独自スキルの出どころ（originals.py が入れる）
+        "source_type",
+        "source_url",
+        # 日本語訳が壊れているページの印（translation_check.py）
+        "noindex",
+        "translation_issue",
+        "title_ja",
     ],
     "stopWords": [],
     # 日本語複合語(やる気・会計 等)は lindera が形態素分解するため、
@@ -250,13 +259,31 @@ def main():
     print("検索設定を反映中")
     index.update_settings(SETTINGS)
 
+    # AI で作った題の一言説明（scripts/site_fix/make_short_titles.py の出力）。あれば id で引いて入れる
+    short_titles: dict[str, str] = {}
+    titles_file = DATA_DIR / "short_titles.jsonl"
+    if titles_file.exists():
+        for line in titles_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                short_titles[row["id"]] = row["title_ja"]
+
     # データ読み込み
     docs = []
+    excluded = 0
     with INPUT_FILE.open(encoding="utf-8") as f:
         for line in f:
             try:
                 skill = json.loads(line)
             except json.JSONDecodeError:
+                continue
+            # 除外リポジトリ(excluded_repos.txt)は、過去に収集済みのデータに残っていても投入しない
+            if is_excluded_repo(skill.get("repo_name"), skill.get("repo_url")):
+                excluded += 1
+                continue
+            # 個別の除外スキル(excluded_skills.txt)も同じ
+            if is_excluded_skill(skill.get("repo_name") or skill.get("repo_url"), skill.get("repo_path")):
+                excluded += 1
                 continue
             # Meilisearchに不要なフィールドを削除(content_full は displayedAttributes として残す)
             skill.pop("frontmatter", None)
@@ -264,6 +291,12 @@ def main():
             # 量産テンプレ description は is_template=True で表示除外
             if is_template_description(skill.get("description_original")):
                 skill["is_template"] = True
+            # 日本語訳が壊れているものは、ページは残して noindex にする（sitemap からも外れる）
+            issues = check_translation(skill) if is_translation_target(skill) else []
+            skill["noindex"] = bool(issues)
+            skill["translation_issue"] = issues
+            if skill.get("id") in short_titles:
+                skill["title_ja"] = short_titles[skill["id"]]
             docs.append(skill)
 
     # ALSEL 独自スキルがあれば追加
@@ -279,6 +312,8 @@ def main():
                     continue
         print(f"ALSEL 独自スキル: {added}件 を追加")
 
+    if excluded:
+        print(f"除外リポジトリ・除外スキル: {excluded}件 を投入対象から外しました")
     print(f"投入対象: {len(docs)}件")
 
     # バッチ投入(1000件ずつ)

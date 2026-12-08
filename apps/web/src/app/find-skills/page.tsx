@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getStats } from "@/lib/meilisearch";
 import { FindSkillsInstallTabs } from "@/components/FindSkillsInstallTabs";
+import { TrackedLink } from "@/components/TrackedLink";
 import { SITE_NAME, canonical } from "@/lib/seo";
+import { skillCountText } from "@/lib/site-copy";
 
 export const revalidate = 300;
 
@@ -33,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function FindSkillsLandingPage() {
   const stats = await getStats();
-  const count = stats.totalSkills.toLocaleString();
+  const count = skillCountText(stats.totalSkills);
 
   return (
     <main>
@@ -47,17 +49,21 @@ export default async function FindSkillsLandingPage() {
             find-skills
           </h1>
           <p className="text-lg md:text-xl text-slate-600 mb-8 max-w-3xl mx-auto leading-relaxed">
-            Claude Code、Codex、Gemini CLI から、<br className="hidden md:inline" />
-            <strong>日本語で Agent Skills を発見</strong>できるスキル。
+            Claude Code、Codex、Gemini CLI から、
+            <span className="md:block">
+              <strong>日本語で Agent Skills を発見</strong>できるスキル。
+            </span>
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
-            <a
+            <TrackedLink
               href="/api/skill/find-skills/zip"
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
               download
+              event="skill_download"
+              eventParams={{ slug: "find-skills", variant: "zip", location: "find_skills_page" }}
             >
               📦 find-skills を ZIP でダウンロード
-            </a>
+            </TrackedLink>
             <Link
               href="/skill/find-skills"
               className="px-6 py-3 border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 font-medium"
@@ -84,9 +90,9 @@ export default async function FindSkillsLandingPage() {
             </div>
             <div className="p-6 border border-slate-200 rounded-lg bg-white">
               <div className="text-2xl mb-2">🗂</div>
-              <h3 className="font-bold mb-1">{count} 件から検索</h3>
+              <h3 className="font-bold mb-1">{count}から検索</h3>
               <p className="text-sm text-slate-600">
-                Agent Skills by ALSEL に収録された <strong>{count}</strong> 件のスキルから、用途に合うものを瞬時に発見。
+                Agent Skills by ALSEL に収録された <strong>{count}</strong>のスキルから、用途に合うものを瞬時に発見。
               </p>
             </div>
             <div className="p-6 border border-slate-200 rounded-lg bg-white">
@@ -100,7 +106,7 @@ export default async function FindSkillsLandingPage() {
               <div className="text-2xl mb-2">🏷</div>
               <h3 className="font-bold mb-1">ALSEL 独自スキルも含む</h3>
               <p className="text-sm text-slate-600">
-                株式会社 ALSEL が開発した楽天SEO・Amazon SEO 等の独自スキルも検索対象。
+                株式会社ALSEL が開発した楽天SEO・Amazon SEO 等の独自スキルも検索対象。
               </p>
             </div>
           </div>
@@ -170,7 +176,7 @@ export default async function FindSkillsLandingPage() {
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-xl font-bold mb-3">提供元</h2>
           <p className="text-slate-700">
-            Agent Skills by ALSEL · 運営: 株式会社 ALSEL
+            Agent Skills by ALSEL · 運営: 株式会社ALSEL
             <br />
             お問い合わせ:{" "}
             <a
