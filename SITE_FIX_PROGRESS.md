@@ -28,7 +28,65 @@
 - [x] 段階7 まとめページ
 - [x] 段階8 計測
 - [x] 段階9 こまかい修正
-- [ ] 最終報告
+- [x] 最終報告（2026-12-08。下の「まとめ」）
+
+---
+
+## まとめ（最終報告・2026-12-08）
+
+PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**main へのマージと本番反映はまだ**）
+プレビュー: https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app
+
+### 段階ごと
+| 段階 | やったこと | 確認 | やらなかったこと・理由 |
+|---|---|---|---|
+| 1 削除 | ダウンローダー系 127 件を本番の索引から削除。同じリポジトリを今後取り込まない設定を追加 | 127 件とも本番で 404。収録件数 10,290 → 10,163 | 別リポジトリの 7 件は消していない（判断待ち） |
+| 2 取り込み | 独自スキルの取り込みを1本にまとめ、日付・カテゴリ・出どころを SKILL.md の先頭で指定できるようにした | 本番の独自スキル 133 件を入れ直して、前後で差分 0 | サイト限定の 3 件は公開リポジトリに足していない（もともと非公開） |
+| 3 新着 | トップの新着、/new、/new/all、/feed.xml。sitemap の更新日を実際の日付に | プレビューで表示・RSS 50 件・sitemap を確認 | — |
+| 4 検索対策 | 題に一言説明、説明文を 120 字以内、h1 を1つに、インストール欄、関連スキル。独自スキルの ZIP に references/ を同梱 | プレビューで ZIP に references/ が入ることを確認 | AI で短い題を作る案は未実行（費用の判断待ち） |
+| 5 表記 | 件数は実数、「◯選」は実数、社名は「株式会社ALSEL」、余分な空白 | 対象ページに古い表記が残っていないことを機械的に確認 | 事実か確かめられない文面は変えていない（判断待ち） |
+| 6 翻訳 | 壊れた翻訳 389 件に注意書きを出し、検索に載せない設定（noindex・sitemap から除外）。削除はしていない | プレビューで注意書き・noindex・sitemap を確認 | 翻訳のやり直しは未実行（費用の判断待ち） |
+| 7 まとめ | /guide 配下と /ranking 配下の 26 ページ。順位は品質スコアで機械的に。選び方を各ページに明記 | プレビューで 26 ページ表示、存在しない URL は 404 | 「使ってみた」の類は書いていない |
+| 8 計測 | ダウンロード・コマンドのコピー・GitHub へのクリック・find-skills のコピーの4種類 | ローカルで4種類が記録されることを確認 | GA4 の管理画面の設定はこちらではできない |
+| 9 こまかい修正 | 本番以外のホストを noindex、本番の vercel.app を 301、npm 公開を毎週月曜と手動に、TODO の期限切れ2件を整理 | プレビューで noindex を確認。301 はローカルで確認 | npm 公開のワークフローは実行していない（公開と main への書き込みが起きるため） |
+
+### 削除件数とバックアップ（`data/backups/`。git には入らない）
+- 削除: **127 件**（serpdownloaders/skills 由来）。ほかに削除したデータは無い。
+- `20261208-204915-pre-stage1/` … 作業前の索引全体（15,528 件）と設定
+- `20261208-205142-removed-serpdownloaders__skills/` … 削除した 127 件の全項目
+- `20261208-205953-originals-pre-stage2/` … 入れ直す前の独自スキル 134 件
+- `20261208-211855-find-skills-pre-stage5/` … find-skills の説明文を直す前
+- `20261208-212515-translation-flags/` … 389 件に印を付ける前の値と設定
+- `20261208-214854-find-skills-pre-stage9/` … find-skills の本文1行を直す前
+
+### プレビューで見てほしいページ
+- トップ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ （新着、まとめの枠、件数、スマホ幅のヘッダー）
+- 新着 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/new ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/new/all ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/feed.xml
+- スキルページ（公開スキル） https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/pdf （題、インストール欄、関連スキル）
+- スキルページ（独自） https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/amazon-a-plus-content-brief （ZIP の中身、クレジット）
+- 翻訳が途中まで https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/ppt-as-code ／ 訳されていない https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/persistent-user-settings-with-fallback ／ 原本と対応しない https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/skill/marketing-skills-5d562e
+- まとめ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/agent-skills-toha ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/claude-skills-osusume ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/claude-code-skills ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/codex-skills
+- 職種別 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/shokushu/ec-unei ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/guide/shokushu/eigyo
+- ランキング https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ranking ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/ranking/ecommerce-marketing
+- 表記 https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/alsel-ec-skills ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/why ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/about ・ https://agent-skills-jp-git-fi-fc582b-takehirosaito-alselcojps-projects.vercel.app/find-skills
+
+### プレビューで確認した結果（2026-12-08）
+- まとめ・ランキング 26 ページ 200、h1 は各1つ、構造化データあり。存在しない URL は 404。
+- 全ページの応答に `X-Robots-Tag: noindex, nofollow`。canonical と sitemap の URL は `agent-skills.jp`。
+- sitemap: 9,824 URL（スキル 9,774）。削除した 127 件・印を付けた 389 件は 0 件。
+- 独自スキルの ZIP に references/ が入っている（amazon-a-plus-content-brief: 6 ファイル）。
+- 印を付けたページ: noindex と注意書きが出る。「原本と対応しない」ページは日本語の本文を出さない。
+- プレビューにも GA のタグが入っている。**プレビューでの操作は本番の集計に混ざる。**
+
+### 判断が要ること
+1. **main へのマージと本番反映**。入れたあとにやること: (a) Actions の画面から npm 公開を手動で1回実行（いまの npm の内蔵データには削除した 127 件が入ったまま）、(b) `agent-skills-jp.vercel.app` が 301 になることの確認。本番の sitemap は、反映されるまで削除済み 127 件を載せたまま（ページ自体は 404）。
+2. **クレジット文の文面**（段階2）。動画がもと・編集部作成の2種類は案のまま。該当スキルはまだ無いのでサイトには出ていない。
+3. **翻訳のやり直しの費用**（段階6）。318 件すべてで Haiku 5.5 約 $2.3〜Opus 5.5 約 $90、本文を出せる 182 件だけならその6割弱。Batch なら半額。2倍まで見ておく。長い原文を分けて訳す作りへの変更が先に要る。
+4. **別リポジトリのダウンローダー 7 件**（段階1の表）。消すかどうか。
+5. **原本と対応しない 71 件**（段階6）。作られた説明文が一覧と検索に出ている。非表示にするか、参照先の本物を取り込み直すか。
+6. **AI で短い題を作るか**（段階4）。10,163 件で Haiku 5.5 約 $0.8〜Opus 5.5 約 $33。Batch なら半額。2〜3倍まで見ておく。
+7. **事実か確かめられない文面**（段階5）。「日本最大」「唯一のサービス」「すべて日本語化」「日次でクロール」、「19年・5,000社」の3通りの書き方、/find-skills の「検索 API が叩かれ」。
+8. **小さいもの**: /guide/claude-skills-osusume の題「おすすめ」（中身は機械的な順位）／職種別ページの語（`guide.ts`）／GA4 の管理画面でのカスタム ディメンション登録／プレビューの GA（Vercel の環境変数を Production だけにする）／GitHub の Secret `NPM_TOKEN`（未使用。消してよい）／スキルページが毎回サーバーで描画されている件（段階0）。
 
 ---
 
