@@ -27,7 +27,7 @@
 - [x] 段階6 翻訳が壊れているページ
 - [x] 段階7 まとめページ
 - [x] 段階8 計測
-- [ ] 段階9 こまかい修正
+- [x] 段階9 こまかい修正
 - [ ] 最終報告
 
 ---
@@ -351,4 +351,44 @@
 - GA4 の管理画面で、`variant` `location` `target` `method` `slug` を「カスタム ディメンション（イベント スコープ）」に登録しないと、レポートで内訳を見られない（イベントの回数は登録なしでも見える）。
 - 目標にしたいイベント（例 `skill_download`）は、管理画面で「キーイベント」に指定する。
 - プレビュー環境に GA の ID が入っているかは未確認。入っていると、プレビューでの操作も本番の集計に混ざる。
+
+---
+
+## 段階9 こまかい修正（2026-12-08 完了・プレビュー確認待ち）
+### やったこと
+- **本番以外のホストを検索に載せない**（`apps/web/next.config.ts`）
+  - ホスト名が `agent-skills.jp` でない応答すべてに `X-Robots-Tag: noindex, nofollow` を付ける（プレビュー、`agent-skills-jp.vercel.app`、デプロイごとの URL、localhost）。
+  - 本番デプロイ（`VERCEL_ENV=production`）のときだけ、`agent-skills.jp` 以外のホストへのアクセスを `https://agent-skills.jp` の同じパスへ 301。プレビューのデプロイは転送しないので、プレビュー確認はそのままできる。
+- **npm 公開のワークフロー**（`.github/workflows/publish-find-skills.yml`）
+  - `actions/checkout@v4` → `@v7`、`actions/setup-node@v4` → `@v7`、Node.js 20 → 26（2026-10 からの LTS。npm 11 が同梱なので「npm を 11 に上げる」手順は削除）。
+  - 動くとき: main への push ごと → 毎週月曜 09:17（日本時間）と手動。
+  - 定期実行は、前回の公開コミットから `packages/find-skills-cli/` と `skills-index.json` に変更が無ければ公開しない。手動は従来どおり必ず公開する。
+  - 同時実行を防ぐ設定（concurrency）を追加。
+- **docs/TODO.md の期限切れ2件**
+  - 「Actions の更新（8月中）」… 期限切れのまま未対応だった → 今回対応して「済み」へ。
+  - 「NPM_TOKEN 再発行」… 不要になっていた。npm 公開は 2026-08-01 に trusted publishing（OIDC）へ切り替え済みで、ワークフローはトークンを使っていない。GitHub の Secret `NPM_TOKEN`（2026-05-16 登録）は残っているが未使用（消してよい）。
+- **公開タイミングの説明を実態に合わせた**
+  - `docs/github-actions-templates/README.md`（NPM_TOKEN を前提にした古い手順 → 今の動きの説明に書き換え）
+  - `packages/find-skills-cli/README.md`（「日次で更新…自動 publish」→「変更があった週の月曜に公開」）
+  - `skills/find-skills/SKILL.md`（「データ更新: 日次」→「不定期。npm のページで公開日を確認できる」）。この1行は本番の find-skills ページにも出るので、本番データの本文も同じ文面に更新した（変わった項目は本文と文字数だけ。バックアップ `data/backups/20261208-214854-find-skills-pre-stage9/`）。
+
+### 確認した結果（ローカル。Host ヘッダーを変えて確認）
+| build の種類 | アクセスしたホスト | 結果 |
+|---|---|---|
+| 本番（`VERCEL_ENV=production`） | `agent-skills.jp` | 200。noindex ヘッダーなし |
+| 本番 | `agent-skills-jp.vercel.app`、デプロイごとの URL | 301 → `https://agent-skills.jp` の同じパス（`/`、`/skill/…`、`/robots.txt`、`/sitemap.xml`、ZIP の API。パスと ? 以降はそのまま） |
+| プレビュー（`VERCEL_ENV=preview`） | プレビューのホスト、localhost | 200。`X-Robots-Tag: noindex, nofollow` あり。転送なし |
+| プレビュー | `agent-skills.jp` | 200。noindex ヘッダーなし |
+- ワークフロー: YAML として読めること、「変更が無ければ公開しない」判定を手元で実行して「変更あり → 公開する」になること（前回の公開は 2026-08-01 の v0.1.12）を確認。
+- lint・型チェック・build・Python テスト（17件）通過。
+
+### 確認できていないこと
+- ワークフローは GitHub 上で実行していない（実行すると npm に公開され、main にコミットが入るため）。main に入ったあと、Actions の画面から手動で1回動かして確認する必要がある。
+- 301 と noindex は Vercel 上では未確認（プレビューで noindex を確認する。301 は本番反映後に `agent-skills-jp.vercel.app` を開いて確認）。
+
+### 気づいたこと
+- Actions の実行履歴: 2026-06-05・06-08・08-01 の push 実行は失敗、2026-08-01 の手動実行は成功（v0.1.12）。npm の最新は 0.1.12。
+- いま npm にある 0.1.12 の内蔵データは 8月時点のもので、段階1で消した 127 件が入ったまま。main に入ったあとの最初の公開で入れ替わる。
+- GitHub の定期実行は、リポジトリに 60 日動きが無いと自動で止まる（GitHub の仕様）。止まったら Actions の画面から有効にし直す。
+- 本番の 301 は、本番デプロイの「デプロイごとの URL」にも効く（過去の本番デプロイを URL で直接見る、ができなくなる）。
 

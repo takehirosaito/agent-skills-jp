@@ -37,7 +37,7 @@ npx alsel-find-skills PDF 処理 --limit=10 --json
 
 ## データ
 
-`skills-index.json` に **10,000 件超** のスキルメタデータを内蔵 (約 7.5 MB)。データは [Agent Skills by ALSEL](https://agent-skills.jp) の本番 Meilisearch から日次で更新され、GitHub Actions で patch バージョンを自動 publish。
+`skills-index.json` に **10,000 件超** のスキルメタデータを内蔵 (約 7.5 MB)。データは [Agent Skills by ALSEL](https://agent-skills.jp) の検索用データから書き出したものです。内蔵データかパッケージに変更があった週の月曜に、GitHub Actions が patch バージョンを公開します（手動での公開もあります）。
 
 各スキルのフィールド:
 

@@ -137,4 +137,4 @@ curl -L "https://agent-skills.jp/api/skill/${slug}/download" \
 - **Agent Skills by ALSEL**: https://agent-skills.jp
 - 運営: 株式会社ALSEL
 - npm パッケージ: https://www.npmjs.com/package/alsel-find-skills
-- データ更新: 日次。GitHub Actions が新しい `skills-index.json` を patch バージョンで自動 publish
+- データ更新: 不定期。内蔵インデックス（`skills-index.json`）を更新した版を、GitHub Actions から npm に公開しています（最新の公開日は上の npm ページで確認できます）
