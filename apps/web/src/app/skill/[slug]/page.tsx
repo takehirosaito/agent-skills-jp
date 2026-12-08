@@ -254,6 +254,21 @@ export default async function SkillPage({ params }: { params: Params }) {
               )}
             </dd>
           </div>
+          {skill.source_url && /^https?:\/\//.test(skill.source_url) && (
+            <div>
+              <dt className="text-slate-500">参考元</dt>
+              <dd>
+                <a
+                  href={skill.source_url}
+                  target="_blank"
+                  rel="nofollow noopener noreferrer"
+                  className="text-blue-600 hover:underline break-all"
+                >
+                  {skill.source_url}
+                </a>
+              </dd>
+            </div>
+          )}
           <div>
             <dt className="text-slate-500">最終更新</dt>
             <dd>

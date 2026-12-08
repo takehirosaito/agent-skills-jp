@@ -3,7 +3,7 @@
 AI 時代のスキル大全。世界中の Agent Skills (SKILL.md) を収集し、日本語で検索・比較できる専門データベース。
 
 - 本番サイト: https://agent-skills.jp
-- 運営: 株式会社 ALSEL
+- 運営: 株式会社ALSEL
 - 連絡先: info@alsel.co.jp
 
 ---
@@ -95,6 +95,34 @@ make web-install
 make web-dev
 # http://localhost:3000
 ```
+
+## ALSEL 独自スキルを足す・直す
+
+`skills/<slug>/SKILL.md` を置くだけで取り込み対象になる（slug の一覧を手で書く場所は無い）。
+
+```bash
+# 変わる点だけ見る（投入しない）
+.venv/bin/python scripts/ingest_originals.py --dry-run
+# 本番に投入（全件。指定した slug だけなら末尾に並べる）
+.venv/bin/python scripts/ingest_originals.py
+# テスト
+.venv/bin/python -m unittest discover -s packages/pipeline/tests
+```
+
+frontmatter で指定できる項目（どれも省略可）:
+
+| 項目 | 内容 |
+|------|------|
+| `category` | サイトの13カテゴリのどれか。既定は `ecommerce-marketing`。それ以外はエラー |
+| `updated_at` | 最終更新日（`YYYY-MM-DD`）。無ければ `published_at`、どちらも無ければ実行日 |
+| `published_at` | 公開日（`YYYY-MM-DD`） |
+| `source_type` | `field`（既定）/ `video`（公開動画の手法をもとに再構成）/ `editorial`（編集部が作成）。description の末尾のクレジット文が変わる |
+| `source_url` | 参考元の URL。スキルページに「参考元」として出る |
+
+2026-06 までに投入したスキルの日付は `packages/pipeline/originals_dates.json` に固定してあり、入れ直しても動かない。
+組み立ての中身は `packages/pipeline/originals.py`（`09_alsel_originals.py` と `scripts/ingest_originals.py` はその入口）。
+
+収集から外したいリポジトリは `packages/pipeline/excluded_repos.txt` に書く。
 
 ## 検索 API
 

@@ -20,7 +20,7 @@
 ## 現在地
 - [x] 段階0 状態確認・ブランチ作成
 - [x] 段階1 ダウンローダー系スキルの削除
-- [ ] 段階2 取り込みスクリプトの改修
+- [x] 段階2 取り込みスクリプトの改修
 - [ ] 段階3 新着を見せる
 - [ ] 段階4 スキルページの検索対策
 - [ ] 段階5 表記と数字の統一
@@ -87,3 +87,38 @@
 
 ### 残り・注意
 - GitHub の `skills-index.json`（find-skills が読む）は main にマージするまで古いまま（削除済み127件が載っている）。マージ後に更新される。
+
+## 段階2 取り込みスクリプトの改修（2026-12-08 完了）
+### やったこと
+- 共通モジュール `packages/pipeline/originals.py` を新設。ドキュメントの組み立て・投入・差分表示はここだけに置いた。
+  `packages/pipeline/09_alsel_originals.py`（既定の投入先: ローカル）と `scripts/ingest_originals.py`（既定: 本番）は、どちらもこのモジュールを呼ぶだけの入口にした。
+- slug の手書きリスト（09 に133行、ingest に30行）を廃止。`skills/<slug>/SKILL.md` を自動で走査する。
+  - find-skills は 10_register_find_skills.py が登録するので走査から外している。
+  - git に置いていないサイト限定の3件（rakuten-seo / amazon-seo-jp / rakuten-bulk-control-csv）は `data/alsel_originals/` にだけあるため、skills/ に無い slug に限ってそこからも拾う。**この3件は公開リポジトリに足していない**（もともと非公開にしていたため。足すかどうかは判断待ち）。
+- frontmatter で指定できる項目を追加: `category`（13カテゴリ以外はエラー）、`updated_at`、`published_at`、`source_type`（field / video / editorial）、`source_url`。
+- last_updated の決め方: updated_at → published_at → `packages/pipeline/originals_dates.json` の固定日付 → 投入先に既にある値 → 実行日。
+  - 既存133件の日付（2026-05-13 が103件、2026-06-05 が30件）を本番から読み取って `originals_dates.json` に固定した。
+- 投入は丸ごと置き換え。サイト側の制御用項目（`noindex` / `translation_issue`）だけは既存の値を引き継ぐ。
+- `--dry-run` で「投入したら変わる点」を表示できるようにした（何も書き込まない）。
+- スキルページの「詳細情報」に、`source_url` があるときだけ「参考元」を出すようにした（外部リンクは nofollow）。
+- 本番の索引設定: 表示項目（displayedAttributes）に `source_type` と `source_url` を追加した（再索引は発生しない変更）。
+- テスト `packages/pipeline/tests/test_originals.py`（8件）。README に手順を追記。
+
+### 確認した結果
+- 入れ直し前後の比較: 本番の独自スキル134件（find-skills 含む）を投入前に保存 → 133件を入れ直し（task 43 succeeded）→ 投入後と突き合わせて **全項目が一致（差分0）**。
+  - 投入前の保存先: `data/backups/20261208-205953-originals-pre-stage2/originals.json`
+- skills/ と data/alsel_originals/ で重なる130件の SKILL.md は中身が同一であることを確認（読み取り元を skills/ に替えても変わらない）。
+- テスト8件、lint、型チェック、build すべて通過。
+
+### クレジット文の案（判断待ち。今はこの文面でコードに入っている。該当スキルはまだ0件なので、サイトには出ていない）
+- field（今のまま）:
+  「【ALSEL独自スキル】株式会社ALSEL が、19年・5,000社超の EC 支援で得たノウハウをもとに開発したオリジナルスキルです。」
+- video（案）:
+  「【ALSEL独自スキル】公開されている動画で紹介された手法をもとに、株式会社ALSEL が Agent Skill として再構成したスキルです。」
+- editorial（案）:
+  「【ALSEL独自スキル】株式会社ALSEL の Agent Skills 編集部が作成したスキルです。」
+- 文面を変えるときは `packages/pipeline/originals.py` の `CREDIT_LINES` を直す。
+
+### 残り・注意
+- `skills/` の下に、名前に空白が入った空のフォルダが1つある（2026-06 の投入時にできたもの。git 管理外・中身なし）。走査では無視される。消していない。
+- skills/ 配下の100件には `references/` があるが、取り込むのは SKILL.md だけ（これまでと同じ）。

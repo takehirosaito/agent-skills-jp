@@ -48,6 +48,10 @@ export type Skill = {
   content_full_ja?: string | null;
   is_original?: boolean;
   is_featured?: boolean;
+  /** ALSEL独自スキルの成り立ち。field=現場のノウハウ / video=公開動画の手法を再構成 / editorial=編集部が作成 */
+  source_type?: "field" | "video" | "editorial";
+  /** 参考元の URL（ALSEL独自スキルで、もとにした公開資料があるとき） */
+  source_url?: string;
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
