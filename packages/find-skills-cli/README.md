@@ -79,6 +79,6 @@ npm publish --access public
 
 ## ライセンス
 
-CLI 本体: MIT (ALSEL Inc.)
+CLI 本体: MIT (株式会社ALSEL)
 
 各スキルメタデータの帰属はそれぞれの原作者・原本リポジトリ。`skills-index.json` の各エントリの `repo` フィールドを参照のこと。

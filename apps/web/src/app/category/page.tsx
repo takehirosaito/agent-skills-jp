@@ -1,21 +1,24 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { CategoryTile } from "@/components/CategoryTile";
-import { getCategories } from "@/lib/meilisearch";
+import { CATEGORY_LABELS, getCategories } from "@/lib/meilisearch";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 300;
 
+// カテゴリ数は定義から数える（手で書いた数が実際とずれないように）
+const CATEGORY_COUNT = Object.keys(CATEGORY_LABELS).length;
+
 export const metadata: Metadata = {
   title: "カテゴリ一覧",
   description:
-    "Agent Skills を 12 カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティング、デザイン、DevOps など、用途別に Agent Skills を探せます。",
+    `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティング、デザイン、DevOps など、用途別に Agent Skills を探せます。`,
   alternates: { canonical: canonical("/category") },
   openGraph: {
     title: `カテゴリ一覧 | ${SITE_NAME}`,
     description:
-      "Agent Skills を 12 カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティングなど、用途別に Agent Skills を探せます。",
+      `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティングなど、用途別に Agent Skills を探せます。`,
     url: canonical("/category"),
     siteName: SITE_NAME,
     type: "website",
@@ -25,7 +28,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `カテゴリ一覧 | ${SITE_NAME}`,
     description:
-      "Agent Skills を 12 カテゴリで分類。用途別に Agent Skills を探せます。",
+      `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。用途別に Agent Skills を探せます。`,
   },
 };
 

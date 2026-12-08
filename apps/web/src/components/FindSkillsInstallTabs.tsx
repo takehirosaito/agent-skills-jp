@@ -109,9 +109,8 @@ export function FindSkillsInstallTabs() {
           </div>
         ))}
         <p className="text-xs text-slate-500">
-          インストール後、{TAB_LABELS[target]} で
-          「楽天SEO のスキル探して」「PDF を処理したい」など日本語で頼むと、
-          裏で agent-skills.jp の検索 API が叩かれ、最適なスキルが推薦されます。
+          インストール後、{TAB_LABELS[target]}{" "}
+          で「楽天SEO のスキル探して」「PDF を処理したい」など日本語で頼むと、裏で agent-skills.jp の検索 API が叩かれ、最適なスキルが推薦されます。
         </p>
       </div>
     </div>

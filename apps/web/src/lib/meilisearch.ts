@@ -227,14 +227,29 @@ export async function getFeaturedSkills(limit: number) {
  * /alsel-ec-skills 特集ページとトップページのEC特集セクションで使用。
  * 注: slug は Meilisearch の sortable に含まれていないため quality_score のみで並べる。
  */
+const ALSEL_EC_FILTER = [
+  "is_original = true",
+  'category = "ecommerce-marketing"',
+  ...EXCLUDE_HIDDEN,
+];
+
+/** ALSEL独自・EC実務スキルの件数（「◯選」の表記に使う）。取れなければ 0。 */
+export async function getAlselEcCount(): Promise<number> {
+  try {
+    const result = await index.search("", {
+      filter: ALSEL_EC_FILTER,
+      limit: 0,
+    });
+    return result.estimatedTotalHits ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function getAlselEcSkills(): Promise<Skill[]> {
   try {
     const result = await index.search("", {
-      filter: [
-        "is_original = true",
-        'category = "ecommerce-marketing"',
-        ...EXCLUDE_HIDDEN,
-      ],
+      filter: ALSEL_EC_FILTER,
       sort: ["quality_score:desc"],
       limit: 200,
       attributesToRetrieve: CARD_FIELDS,

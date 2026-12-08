@@ -6,7 +6,8 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
-import { getStats } from "@/lib/meilisearch";
+import { getAlselEcCount, getStats } from "@/lib/meilisearch";
+import { alselEcTitle, skillCountText } from "@/lib/site-copy";
 import {
   SITE_URL,
   SITE_NAME,
@@ -25,10 +26,9 @@ export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
-  const count =
-    stats.totalSkills > 0 ? stats.totalSkills.toLocaleString() : "6,800";
-  const description = `世界中から収集した Agent Skills 約 ${count} 件を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
-  const ogDescription = `世界中から収集した Agent Skills 約 ${count} 件を日本語で検索・比較できる専門データベース。`;
+  const countText = skillCountText(stats.totalSkills);
+  const description = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較。Claude、OpenAI、Gemini、OpenCode に対応するスキルを、用途・対応 AI・導入方法から探せる専門データベースです。`;
+  const ogDescription = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較できる専門データベース。`;
 
   return {
     title: {
@@ -73,7 +73,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const stats = await getStats();
+  const [stats, alselEcCount] = await Promise.all([
+    getStats(),
+    getAlselEcCount(),
+  ]);
   const count = stats.totalSkills.toLocaleString();
 
   // 全ページに乗せるサイト共通の構造化データ:
@@ -162,7 +165,7 @@ export default async function RootLayout({
               <div className="mt-3 text-xs text-slate-500">
                 運営：株式会社ALSEL（19年・5,000社のEC支援実績）
               </div>
-              <div className="mt-1 text-xs">© 2026 ALSEL Inc.</div>
+              <div className="mt-1 text-xs">© 2026 株式会社ALSEL</div>
             </div>
 
             <div>
@@ -170,7 +173,7 @@ export default async function RootLayout({
               <div className="flex flex-col gap-2">
                 <Link href="/" className="hover:text-slate-900">トップ</Link>
                 <Link href="/alsel-ec-skills" className="hover:text-slate-900">
-                  ALSEL独自・EC実務スキル100選
+                  {alselEcTitle(alselEcCount)}
                 </Link>
                 <Link href="/find-skills" className="hover:text-slate-900">
                   find-skills（AIエージェント向け）

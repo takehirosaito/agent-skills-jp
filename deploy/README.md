@@ -191,5 +191,5 @@ git push -u origin main
 
 ## 連絡先
 
-- 運営: 株式会社 ALSEL
+- 運営: 株式会社ALSEL
 - メール: info@alsel.co.jp

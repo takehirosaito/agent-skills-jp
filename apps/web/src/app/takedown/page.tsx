@@ -76,7 +76,7 @@ export default function TakedownPage() {
             それ以外のライセンス(NOASSERTION、GPL 系等)は冒頭プレビューのみ表示しています。
           </li>
           <li>
-            権利者または代理人からの削除依頼を受領後、原則 <strong>3 営業日以内</strong> に対応します。
+            権利者または代理人からの削除依頼を受領後、原則 <strong>3 営業日以内</strong>に対応します。
           </li>
         </ul>
       </section>
@@ -137,8 +137,7 @@ export default function TakedownPage() {
       </section>
 
       <p className="text-xs text-slate-400 mt-12">
-        本フォームでは、本サイトのインデックスからの削除のみを受け付けています。
-        GitHub の原本リポジトリへの削除請求は GitHub の DMCA 窓口へ別途お送りください。
+        本フォームでは、本サイトのインデックスからの削除のみを受け付けています。GitHub の原本リポジトリへの削除請求は GitHub の DMCA 窓口へ別途お送りください。
       </p>
     </main>
   );

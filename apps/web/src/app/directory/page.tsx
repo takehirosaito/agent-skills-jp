@@ -7,6 +7,7 @@ import {
   CATEGORY_LABELS,
   VENDOR_LABELS,
 } from "@/lib/meilisearch";
+import { skillCountText } from "@/lib/site-copy";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
@@ -23,10 +24,9 @@ type SearchParams = Promise<{
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
-  const count =
-    stats.totalSkills > 0 ? stats.totalSkills.toLocaleString() : "6,800";
+  const countText = skillCountText(stats.totalSkills);
   const title = "ディレクトリ";
-  const description = `Agent Skills by ALSEL に収録された全 ${count} 件のスキルを、品質スコア・GitHub Star・更新日でソートして一覧表示。Claude、OpenAI、Gemini、OpenCode 対応のスキルから絞り込み検索できます。`;
+  const description = `Agent Skills by ALSEL に収録された全 ${countText}のスキルを、品質スコア・GitHub Star・更新日でソートして一覧表示。Claude、OpenAI、Gemini、OpenCode 対応のスキルから絞り込み検索できます。`;
   return {
     title,
     description,

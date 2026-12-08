@@ -10,8 +10,9 @@ export const contentType = "image/png";
 
 export default async function OgImage() {
   const stats = await getStats();
-  const count =
-    stats.totalSkills > 0 ? stats.totalSkills.toLocaleString() : "6,800";
+  // 実数を出す。取れなかったときは「10,000 件超」（lib/site-copy.ts の表記と同じ）
+  const known = stats.totalSkills > 0;
+  const count = known ? stats.totalSkills.toLocaleString() : "10,000";
 
   return new ImageResponse(
     (
@@ -99,7 +100,7 @@ export default async function OgImage() {
               paddingBottom: 12,
             }}
           >
-            件 のスキルを収録
+            {known ? "件のスキルを収録" : "件超のスキルを収録"}
           </div>
         </div>
 

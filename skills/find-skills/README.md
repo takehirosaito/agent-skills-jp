@@ -44,7 +44,7 @@ PDFを処理したい
 ## 提供元
 
 - **Agent Skills by ALSEL**: https://agent-skills.jp
-- 運営: 株式会社 ALSEL
+- 運営: 株式会社ALSEL
 - お問い合わせ: info@alsel.co.jp
 
 ## ライセンス
