@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { SearchBar } from "@/components/SearchBar";
 import { CategoryTile } from "@/components/CategoryTile";
 import { SkillCard } from "@/components/SkillCard";
+import { TrackedLink } from "@/components/TrackedLink";
 import {
   getStats,
   getFeaturedSkills,
@@ -288,13 +289,15 @@ export default async function HomePage() {
               >
                 find-skills を入れる →
               </Link>
-              <a
+              <TrackedLink
                 href="/api/skill/find-skills/zip"
                 download
+                event="skill_download"
+                eventParams={{ slug: "find-skills", variant: "zip", location: "home" }}
                 className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-slate-700 rounded-lg text-sm text-slate-300 hover:bg-slate-800"
               >
                 📦 ZIP を直接ダウンロード
-              </a>
+              </TrackedLink>
             </div>
           </div>
         </div>

@@ -16,6 +16,8 @@ type Props = {
   canDistribute: boolean;
   /** 日本語訳版と英語原本の2種類があるか（原文が日本語のスキルは1種類） */
   hasTranslation: boolean;
+  /** 原文が日本語か。SKILL.md が1種類のとき、計測の「日本語版／英語版」の別に使う */
+  originalIsJapanese: boolean;
   licenseLabel: string;
   isOriginal: boolean;
   repoUrl: string;
@@ -91,6 +93,7 @@ export function SkillInstall(props: Props) {
     slug,
     canDistribute,
     hasTranslation,
+    originalIsJapanese,
     licenseLabel,
     isOriginal,
     repoUrl,
@@ -204,12 +207,13 @@ export function SkillInstall(props: Props) {
             </>
           ) : (
             <a
-              href={downloadPath(slug, "ja")}
+              href={downloadPath(slug, originalIsJapanese ? "ja" : "en")}
               download
               onClick={() =>
                 trackEvent("skill_download", {
                   slug,
-                  variant: "ja",
+                  // 1種類しか無いとき: 原文が日本語なら日本語版、そうでなければ英語版（原本）
+                  variant: originalIsJapanese ? "ja" : "en",
                   location: "install",
                 })
               }

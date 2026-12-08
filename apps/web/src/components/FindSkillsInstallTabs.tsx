@@ -1,18 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/lib/analytics";
 
 type Target = "claude" | "codex" | "gemini";
+/** 入れ方。zip=ZIP を展開 / skill_md=SKILL.md だけ取得 */
+type Method = "zip" | "skill_md";
 
-const COMMANDS: Record<Target, { label: string; command: string }[]> = {
+const COMMANDS: Record<Target, { label: string; method: Method; command: string }[]> = {
   claude: [
     {
       label: "ZIPで一発インストール",
+      method: "zip",
       command: `curl -L https://agent-skills.jp/api/skill/find-skills/zip -o /tmp/find-skills.zip \\
   && unzip -o /tmp/find-skills.zip -d ~/.claude/skills/`,
     },
     {
       label: "SKILL.md だけ取得",
+      method: "skill_md",
       command: `mkdir -p ~/.claude/skills/find-skills \\
   && curl -L https://agent-skills.jp/api/skill/find-skills/download \\
        -o ~/.claude/skills/find-skills/SKILL.md`,
@@ -21,11 +26,13 @@ const COMMANDS: Record<Target, { label: string; command: string }[]> = {
   codex: [
     {
       label: "ZIPで一発インストール",
+      method: "zip",
       command: `curl -L https://agent-skills.jp/api/skill/find-skills/zip -o /tmp/find-skills.zip \\
   && unzip -o /tmp/find-skills.zip -d ~/.agents/skills/`,
     },
     {
       label: "SKILL.md だけ取得",
+      method: "skill_md",
       command: `mkdir -p ~/.agents/skills/find-skills \\
   && curl -L https://agent-skills.jp/api/skill/find-skills/download \\
        -o ~/.agents/skills/find-skills/SKILL.md`,
@@ -34,11 +41,13 @@ const COMMANDS: Record<Target, { label: string; command: string }[]> = {
   gemini: [
     {
       label: "ZIPで一発インストール",
+      method: "zip",
       command: `curl -L https://agent-skills.jp/api/skill/find-skills/zip -o /tmp/find-skills.zip \\
   && unzip -o /tmp/find-skills.zip -d ~/.gemini/skills/`,
     },
     {
       label: "SKILL.md だけ取得",
+      method: "skill_md",
       command: `mkdir -p ~/.gemini/skills/find-skills \\
   && curl -L https://agent-skills.jp/api/skill/find-skills/download \\
        -o ~/.gemini/skills/find-skills/SKILL.md`,
@@ -52,12 +61,19 @@ const TAB_LABELS: Record<Target, string> = {
   gemini: "Gemini CLI",
 };
 
-function CopyableCommand({ command }: { command: string }) {
+function CopyableCommand({
+  command,
+  onCopied,
+}: {
+  command: string;
+  onCopied?: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   async function handleCopy() {
     try {
       await navigator.clipboard.writeText(command);
       setCopied(true);
+      onCopied?.();
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // noop
@@ -105,7 +121,12 @@ export function FindSkillsInstallTabs() {
             <div className="text-sm font-medium text-slate-700 mb-2">
               {c.label}
             </div>
-            <CopyableCommand command={c.command} />
+            <CopyableCommand
+              command={c.command}
+              onCopied={() =>
+                trackEvent("find_skills_install_copy", { target, method: c.method })
+              }
+            />
           </div>
         ))}
         <p className="text-xs text-slate-500">

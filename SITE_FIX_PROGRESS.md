@@ -26,7 +26,7 @@
 - [x] 段階5 表記と数字の統一
 - [x] 段階6 翻訳が壊れているページ
 - [x] 段階7 まとめページ
-- [ ] 段階8 計測
+- [x] 段階8 計測
 - [ ] 段階9 こまかい修正
 - [ ] 最終報告
 
@@ -323,4 +323,32 @@
 - 営業・経理総務は候補が少なく（53 件・数十件）、下位は品質スコア 50 点（スター数が取れていないリポジトリ）のものが並ぶ。
 - 収集スキルの説明文のうち 6 件に、原文に無さそうな「EC事業では…」という一文が入っている（EC と関係ないカテゴリのスキル）。翻訳時に足された文とみられる。今回は触っていない。
 - まとめページは1日1回の作り直しを指定したが、全ページ共通の枠（5分）に引かれて、実際は5分ごとに作り直される。
+
+---
+
+## 段階8 計測（2026-12-08 完了・プレビュー確認待ち）
+### やり方
+- いまの GA4 の入れ方（`layout.tsx` の `@next/third-parties` の `<GoogleAnalytics>`。ID は環境変数 `NEXT_PUBLIC_GA_ID`）はそのまま。同じ dataLayer に `gtag('event', …)` の形で積む（`apps/web/src/lib/analytics.ts` の `trackEvent`）。
+- GA の ID が入っていない環境（ローカルなど）では何も送らない。
+
+### イベント名と付けている値
+| イベント名 | いつ | 付けている値 |
+|---|---|---|
+| `skill_download` | スキルをダウンロードしたとき | `slug` / `variant`（`ja`=日本語版 SKILL.md、`en`=英語版（原本）SKILL.md、`zip`=ZIP）/ `location`（`install`=インストール欄、`body`=本文の上のボタン、`home`=トップ、`find_skills_page`=/find-skills） |
+| `install_copy` | スキルページのインストール用コマンドをコピーしたとき | `slug` / `target`（`claude`・`codex`・`gemini`） |
+| `github_click` | GitHub の原本・リポジトリ・ライセンスへのリンクを押したとき | `slug` / `location`（`install`・`detail_repo`・`detail_license`・`detail_button`・`body_license`・`body_raw`・`body_repo`・`footer`） |
+| `find_skills_install_copy` | /find-skills のインストール用コマンドをコピーしたとき | `target`（`claude`・`codex`・`gemini`）/ `method`（`zip`・`skill_md`） |
+
+- この段階で足したのは、`find_skills_install_copy` の配線、トップと /find-skills の find-skills ZIP ダウンロード（`skill_download`）、SKILL.md が1種類しか無いスキルの `variant` の出し分け（原文が日本語なら `ja`、そうでなければ `en`）。ほかは段階4で入れてある。
+- `variant` の `ja` は「日本語の SKILL.md」という意味。ALSEL独自スキル（原文が日本語）のダウンロードも `ja` になる。
+
+### 確認した結果
+- ローカルで、/find-skills と スキルページのボタン・リンクを押して、上の4種類が期待どおりの値で dataLayer に積まれることを確認（GA には送っていない）。
+- 本番サイトに GA4 のタグが入っていることは確認済み。
+- lint・型チェック・build 通過。
+
+### 残り（管理画面での作業。こちらではできない）
+- GA4 の管理画面で、`variant` `location` `target` `method` `slug` を「カスタム ディメンション（イベント スコープ）」に登録しないと、レポートで内訳を見られない（イベントの回数は登録なしでも見える）。
+- 目標にしたいイベント（例 `skill_download`）は、管理画面で「キーイベント」に指定する。
+- プレビュー環境に GA の ID が入っているかは未確認。入っていると、プレビューでの操作も本番の集計に混ざる。
 

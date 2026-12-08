@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { getStats } from "@/lib/meilisearch";
 import { FindSkillsInstallTabs } from "@/components/FindSkillsInstallTabs";
+import { TrackedLink } from "@/components/TrackedLink";
 import { SITE_NAME, canonical } from "@/lib/seo";
 import { skillCountText } from "@/lib/site-copy";
 
@@ -54,13 +55,15 @@ export default async function FindSkillsLandingPage() {
             </span>
           </p>
           <div className="flex flex-wrap gap-3 justify-center">
-            <a
+            <TrackedLink
               href="/api/skill/find-skills/zip"
               className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
               download
+              event="skill_download"
+              eventParams={{ slug: "find-skills", variant: "zip", location: "find_skills_page" }}
             >
               📦 find-skills を ZIP でダウンロード
-            </a>
+            </TrackedLink>
             <Link
               href="/skill/find-skills"
               className="px-6 py-3 border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700 font-medium"

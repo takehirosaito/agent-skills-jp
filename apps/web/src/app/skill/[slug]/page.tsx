@@ -204,6 +204,7 @@ export default async function SkillPage({ params }: { params: Params }) {
         slug={skill.slug}
         canDistribute={isOriginal || licensePolicy.canShowFull}
         hasTranslation={hasTranslation}
+        originalIsJapanese={skill.language_original === "ja"}
         licenseLabel={licensePolicy.label}
         isOriginal={isOriginal}
         repoUrl={skill.repo_url}
