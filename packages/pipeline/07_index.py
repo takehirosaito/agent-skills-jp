@@ -16,6 +16,7 @@ from pathlib import Path
 import meilisearch
 
 from config import DATA_DIR, is_excluded_repo
+from translation_check import check as check_translation, is_target as is_translation_target
 
 # 量産テンプレ description のパターン (Auto-activating skill for ... / Triggers on: ... 系)。
 # 該当する skill は is_template=True に分類し、Web 側でデフォルト除外する。
@@ -65,6 +66,7 @@ SETTINGS = {
         "is_off_topic",
         "is_duplicate",
         "is_chinese_leak",
+        "noindex",
     ],
     "sortableAttributes": [
         "quality_score",
@@ -111,6 +113,12 @@ SETTINGS = {
         "is_off_topic",
         "is_duplicate",
         "is_chinese_leak",
+        # 独自スキルの出どころ（originals.py が入れる）
+        "source_type",
+        "source_url",
+        # 日本語訳が壊れているページの印（translation_check.py）
+        "noindex",
+        "translation_issue",
     ],
     "stopWords": [],
     # 日本語複合語(やる気・会計 等)は lindera が形態素分解するため、
@@ -269,6 +277,10 @@ def main():
             # 量産テンプレ description は is_template=True で表示除外
             if is_template_description(skill.get("description_original")):
                 skill["is_template"] = True
+            # 日本語訳が壊れているものは、ページは残して noindex にする（sitemap からも外れる）
+            issues = check_translation(skill) if is_translation_target(skill) else []
+            skill["noindex"] = bool(issues)
+            skill["translation_issue"] = issues
             docs.append(skill)
 
     # ALSEL 独自スキルがあれば追加

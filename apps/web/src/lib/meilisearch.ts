@@ -75,6 +75,10 @@ export type Skill = {
   source_type?: "field" | "video" | "editorial";
   /** 参考元の URL（ALSEL独自スキルで、もとにした公開資料があるとき） */
   source_url?: string;
+  /** 検索エンジンに載せない（日本語訳が壊れているページ）。sitemap からも外す */
+  noindex?: boolean;
+  /** 日本語訳の機械点検で当てはまった理由（packages/pipeline/translation_check.py） */
+  translation_issue?: string[];
 };
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -542,7 +546,8 @@ export async function listSkillUrls(): Promise<
   const out: { slug: string; last_updated: string | null }[] = [];
   for (let offset = 0; offset < HARD_CAP; offset += PAGE) {
     const res = await index.search("", {
-      filter: EXCLUDE_HIDDEN,
+      // noindex のページ（日本語訳が壊れているもの）は sitemap に載せない
+      filter: [...EXCLUDE_HIDDEN, "noindex != true"],
       sort: ["quality_score:desc"],
       limit: PAGE,
       offset,

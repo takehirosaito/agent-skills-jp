@@ -11,6 +11,10 @@ import { classifyLicense } from "@/lib/license";
 import { SkillCard } from "@/components/SkillCard";
 import { SkillInstall } from "@/components/SkillInstall";
 import { TrackedLink } from "@/components/TrackedLink";
+import {
+  TranslationNotice,
+  shouldHideTranslation,
+} from "@/components/TranslationNotice";
 import { BodyToggle } from "@/components/BodyToggle";
 import { skillMetaDescription, skillPageTitle, stripCredit } from "@/lib/text";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
@@ -59,6 +63,8 @@ export async function generateMetadata({
     title: pageTitle,
     description,
     alternates: { canonical: url },
+    // 日本語訳が壊れているページは検索エンジンに載せない（ページ自体は残す）
+    ...(skill.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: `${pageTitle} | ${SITE_NAME}`,
       description,
@@ -95,8 +101,12 @@ export default async function SkillPage({ params }: { params: Params }) {
     skill.description_ja || skill.description_original || "",
   );
   // 日本語訳版と英語原本の2種類があるのは、原文が日本語ではないスキルだけ
+  // 原文と対応していない訳・訳されていない訳は出さない（原文を出す）
+  const hideJa = shouldHideTranslation(skill.translation_issue);
   const hasTranslation =
-    skill.language_original !== "ja" && !!skill.content_full_ja?.trim();
+    skill.language_original !== "ja" &&
+    !hideJa &&
+    !!skill.content_full_ja?.trim();
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -184,6 +194,11 @@ export default async function SkillPage({ params }: { params: Params }) {
         </p>
       </header>
 
+      <TranslationNotice
+        issues={skill.translation_issue}
+        repoUrl={isOriginal ? undefined : skill.repo_url}
+      />
+
       {/* インストール手順とダウンロード（全スキルページに出す） */}
       <SkillInstall
         slug={skill.slug}
@@ -214,7 +229,7 @@ export default async function SkillPage({ params }: { params: Params }) {
         <BodyToggle
           slug={skill.slug}
           contentEn={skill.content_full}
-          contentJa={skill.content_full_ja ?? null}
+          contentJa={hideJa ? null : (skill.content_full_ja ?? null)}
           canShowFull={licensePolicy.canShowFull}
           needsCaution={licensePolicy.needsCaution}
           licenseLabel={licensePolicy.label}

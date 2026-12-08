@@ -10,6 +10,7 @@ import { promises as fs } from "node:fs";
 import { track } from "@vercel/analytics/server";
 import { getSkillBySlug } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
+import { shouldHideTranslation } from "@/components/TranslationNotice";
 
 export const runtime = "nodejs";
 export const revalidate = 300;
@@ -105,7 +106,10 @@ export async function GET(
   }
 
   const en = skill.content_full ?? "";
-  const rawJa = skill.content_full_ja;
+  // 原文と対応していない訳・訳されていない訳は配らない（原文を返す）
+  const rawJa = shouldHideTranslation(skill.translation_issue)
+    ? null
+    : skill.content_full_ja;
   const ja = rawJa ? stripMarkdownFence(rawJa) : "";
 
   let body = en;
