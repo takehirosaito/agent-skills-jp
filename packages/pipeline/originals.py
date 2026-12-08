@@ -50,7 +50,7 @@ INDEX_NAME = "skills"
 
 # サイト側の制御用に索引へ直接足している項目。取り込みはドキュメントを丸ごと置き換えるので、
 # 既に入っている値をここに挙げた項目だけ引き継ぐ（独自スキルを入れ直しても消えない）。
-PRESERVE_FIELDS = ("noindex", "translation_issue")
+PRESERVE_FIELDS = ("noindex", "translation_issue", "title_ja")
 
 # 別の手順で登録するので、ここの走査からは外す slug
 SKIP_SLUGS = frozenset({"find-skills"})  # 10_register_find_skills.py が登録する
@@ -74,20 +74,16 @@ SITE_CATEGORIES = (
 DEFAULT_CATEGORY = "ecommerce-marketing"
 
 # source_type ごとのクレジット文。description の末尾に空行を挟んで付ける。
-# video と editorial には、EC支援の実績に触れる文を付けない（実績から作ったスキルではないため）。
 DEFAULT_SOURCE_TYPE = "field"
 CREDIT_LINES = {
     "field": (
         "【ALSEL独自スキル】株式会社ALSEL が、19年・5,000社超の EC 支援で得た"
         "ノウハウをもとに開発したオリジナルスキルです。"
     ),
-    "video": (
-        "【ALSEL独自スキル】公開されている動画で紹介された手法をもとに、"
-        "株式会社ALSEL が Agent Skill として再構成したスキルです。"
-    ),
-    "editorial": (
-        "【ALSEL独自スキル】株式会社ALSEL の Agent Skills 編集部が作成したスキルです。"
-    ),
+    # video / editorial は同じ文面（どちらも「ALSEL が作った」とだけ書く。
+    # 「19年・5,000社超の EC 支援で得たノウハウをもとに」は field だけ）
+    "video": "【ALSEL独自スキル】株式会社ALSEL が作成したオリジナルスキルです。",
+    "editorial": "【ALSEL独自スキル】株式会社ALSEL が作成したオリジナルスキルです。",
 }
 # 後方互換（旧スクリプトが CREDIT_LINE を参照していた）
 CREDIT_LINE = CREDIT_LINES["field"]

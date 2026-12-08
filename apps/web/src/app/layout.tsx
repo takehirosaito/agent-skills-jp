@@ -19,7 +19,8 @@ import {
 } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 
-const GA_ID = process.env.NEXT_PUBLIC_GA_ID;
+// プレビューのデプロイでは計測タグを読み込まない（確認中の操作が本番の集計に混ざるため）
+const GA_ID = process.env.VERCEL_ENV === "preview" ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
 export const revalidate = 300;

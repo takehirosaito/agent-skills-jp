@@ -1,5 +1,6 @@
 // 説明文（description_ja）から、題・要約を機械的に作るヘルパ。
-// AI は使わない。句読点の位置で切るだけ。
+// ここでは AI は使わない。句読点の位置で切るだけ。
+// （題が途中で切れるスキルには、別途 AI で作った一言説明 title_ja が索引に入っている。skillPageTitle を参照）
 
 const CREDIT_MARK = "【ALSEL独自スキル】";
 
@@ -126,12 +127,17 @@ export function clipAtSentence(text: string, max: number): string {
 /**
  * スキルページの <title> に入れる文字列（サイト名の接尾辞は layout が付ける）。
  * 英語のスキル名に、日本語の一言説明を足す。スキル名がすでに日本語の題になっているものはそのまま。
+ * 一言説明は、title_ja があればそれ、無ければ説明文の最初の一文から機械的に作ったもの。
  */
 export function skillPageTitle(
   name: string,
   descriptionJa: string | null | undefined,
+  titleJa?: string | null,
 ): string {
   if (hasKana(name)) return name;
+  // title_ja（機械的な題が途中で切れるスキルにだけ、AI で作ってある一言説明）があればそれを使う
+  const given = oneLine(titleJa ?? "");
+  if (given && hasKana(given) && given.length <= 60) return `${name}｜${given}`;
   const tagline = taglineFromDescription(descriptionJa);
   if (!tagline) return name;
   return `${name}｜${tagline}`;

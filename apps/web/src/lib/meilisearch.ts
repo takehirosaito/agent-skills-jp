@@ -72,10 +72,12 @@ export type Skill = {
   content_full_ja?: string | null;
   is_original?: boolean;
   is_featured?: boolean;
-  /** ALSEL独自スキルの成り立ち。field=現場のノウハウ / video=公開動画の手法を再構成 / editorial=編集部が作成 */
+  /** ALSEL独自スキルの成り立ち。クレジット文の出し分けに使う（field だけ EC 支援の実績に触れる） */
   source_type?: "field" | "video" | "editorial";
   /** 参考元の URL（ALSEL独自スキルで、もとにした公開資料があるとき） */
   source_url?: string;
+  /** 題に足す一言説明（全角換算で 30 字以内）。機械的な題が途中で切れるスキルにだけ入っている */
+  title_ja?: string;
   /** 検索エンジンに載せない（日本語訳が壊れているページ）。sitemap からも外す */
   noindex?: boolean;
   /** 日本語訳の機械点検で当てはまった理由（packages/pipeline/translation_check.py） */

@@ -58,7 +58,7 @@ export async function generateMetadata({
   const url = canonical(`/skill/${skill.slug}`);
   // 英語のスキル名に、説明文の最初の一文から作った日本語の一言説明を足す。
   // layout の template が " | Agent Skills by ALSEL" を付ける。
-  const pageTitle = skillPageTitle(skill.name, skill.description_ja);
+  const pageTitle = skillPageTitle(skill.name, skill.description_ja, skill.title_ja);
   return {
     title: pageTitle,
     description,

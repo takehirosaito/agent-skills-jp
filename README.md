@@ -96,6 +96,27 @@ make web-dev
 # http://localhost:3000
 ```
 
+## 翻訳と題の手入れ（本番の索引に対して）
+
+どれも `.env` の本番用の設定を読み、既定では何も書き込みません。`--run` は Claude API（Haiku 5.5）の費用がかかります。`--apply` はバックアップ（`data/backups/`）を取ってから書き込みます。
+
+```bash
+# 日本語訳が壊れているページに印を付ける（noindex ＋ 注意書き）。直ったものは印が外れる
+.venv/bin/python scripts/site_fix/mark_broken_translations.py [--apply]
+
+# 印の付いた本文を、見出しごとに分けて訳し直す（途中で止めても続きから再開できる）
+.venv/bin/python scripts/site_fix/retranslate_flagged.py --plan | --run | --apply
+
+# 原本が「別ファイルへの参照 1 行」だけのスキルを、参照先の本物の SKILL.md で入れ直す
+.venv/bin/python scripts/site_fix/reingest_pointer_skills.py --run | --apply [--hide-missing]
+
+# 題が途中で切れるスキルに、30 字以内の一言説明（title_ja）を作って入れる
+.venv/bin/python scripts/site_fix/make_short_titles.py --plan | --run | --apply
+```
+
+- 本文の翻訳は `packages/pipeline/translate_chunks.py`（数千字ずつに分けて訳し、見出しとコードの囲みの数が原文と合うことを確かめてからつなぐ）。`08_translate_body.py` も同じ部品を使う。
+- 一言説明は `data/short_titles.jsonl` にたまり、`07_index.py` が索引を作り直すときにも読み込む。
+
 ## ALSEL 独自スキルを足す・直す
 
 `skills/<slug>/SKILL.md` を置くだけで取り込み対象になる（slug の一覧を手で書く場所は無い）。
@@ -116,7 +137,7 @@ frontmatter で指定できる項目（どれも省略可）:
 | `category` | サイトの13カテゴリのどれか。既定は `ecommerce-marketing`。それ以外はエラー |
 | `updated_at` | 最終更新日（`YYYY-MM-DD`）。無ければ `published_at`、どちらも無ければ実行日 |
 | `published_at` | 公開日（`YYYY-MM-DD`） |
-| `source_type` | `field`（既定）/ `video`（公開動画の手法をもとに再構成）/ `editorial`（編集部が作成）。description の末尾のクレジット文が変わる |
+| `source_type` | `field`（既定。現場の実務から作ったもの）/ `video` / `editorial`。description の末尾のクレジット文が変わる。`field` は「19年・5,000社超の EC 支援で得たノウハウをもとに開発」、`video` と `editorial` はどちらも「株式会社ALSEL が作成したオリジナルスキルです。」 |
 | `source_url` | 参考元の URL。スキルページに「参考元」として出る |
 
 2026-06 までに投入したスキルの日付は `packages/pipeline/originals_dates.json` に固定してあり、入れ直しても動かない。

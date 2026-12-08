@@ -119,6 +119,7 @@ SETTINGS = {
         # 日本語訳が壊れているページの印（translation_check.py）
         "noindex",
         "translation_issue",
+        "title_ja",
     ],
     "stopWords": [],
     # 日本語複合語(やる気・会計 等)は lindera が形態素分解するため、
@@ -258,6 +259,15 @@ def main():
     print("検索設定を反映中")
     index.update_settings(SETTINGS)
 
+    # AI で作った題の一言説明（scripts/site_fix/make_short_titles.py の出力）。あれば id で引いて入れる
+    short_titles: dict[str, str] = {}
+    titles_file = DATA_DIR / "short_titles.jsonl"
+    if titles_file.exists():
+        for line in titles_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                row = json.loads(line)
+                short_titles[row["id"]] = row["title_ja"]
+
     # データ読み込み
     docs = []
     excluded = 0
@@ -281,6 +291,8 @@ def main():
             issues = check_translation(skill) if is_translation_target(skill) else []
             skill["noindex"] = bool(issues)
             skill["translation_issue"] = issues
+            if skill.get("id") in short_titles:
+                skill["title_ja"] = short_titles[skill["id"]]
             docs.append(skill)
 
     # ALSEL 独自スキルがあれば追加
