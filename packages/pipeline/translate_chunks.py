@@ -46,7 +46,11 @@ PROMPT = """以下は AI エージェント向けスキルパッケージの SKI
 - 訳文の Markdown だけを返す。前置き・断り書き・質問・全体を囲む ``` は付けない
 {retry_note}
 原文:
-{content}"""
+{content}
+
+（原文はここまで）
+
+上の原文を、ルールに従って日本語に翻訳した Markdown だけを返してください。原文の言語（中国語・韓国語・英語など）のまま書き直して返してはいけません。"""
 
 # 原文が中国語のとき、漢字の文がそのまま返ってくることが多いので、はっきり書く
 ZH_NOTE = (
@@ -222,8 +226,15 @@ def not_japanese(output: str) -> str | None:
     han, kana = len(_HAN_RX.findall(prose)), len(_KANA_RX.findall(prose))
     if han >= 40 and kana < 10:
         return "日本語になっていない（かなが無く、中国語のまま）"
+    import translation_check as tc
+
+    hangul = len(tc.HANGUL.findall(prose))
+    if hangul >= 40 and kana < 10:
+        return "日本語になっていない（かなが無く、韓国語のまま）"
+    if sum(tc.korean_chars(x) for x in tc.prose_lines(output)) >= 100:
+        return "韓国語のままの文が残っている"
     zh, han_lines = chinese_left(output)
-    if zh >= 100 and zh >= han_lines * 0.3:
+    if zh >= 60 and zh >= han_lines * 0.15:
         return "中国語のままの文が残っている"
     return None
 
@@ -240,10 +251,10 @@ def chunk_problem(source: str, output: str) -> str | None:
     letters = re.sub(r"[\s\W\d_]", "", prose)
     if len(letters) >= 200 and len(_CJK_RX.findall(output)) < 20:
         return "日本語になっていない"
-    if len(letters) >= 200:
-        bad = not_japanese(output)
-        if bad:
-            return bad
+    # 短いかたまりでも、中国語のまま返ってきたものは使わない
+    bad = not_japanese(output)
+    if bad:
+        return bad
     if len(source.strip()) >= 400 and len(output.strip()) < len(source.strip()) * 0.15:
         return "短すぎる"
     return None

@@ -19,6 +19,7 @@ HIDDEN = ("is_template", "is_internal", "is_off_topic", "is_duplicate", "is_chin
 KANA = re.compile(r"[぀-ヿ]")
 CJK = re.compile(r"[぀-ヿ一-鿿]")
 HAN = re.compile(r"[一-鿿]")
+HANGUL = re.compile(r"[가-힯]")
 # 日本語では使わない字（簡体字・繁体字）。中国語の行を見分けるのに使う。
 ZH_ONLY = frozenset(
     "这们说对发还进过应开关问题请让给从该仅须务储扫删读时个为么间见头语认识记许设计议论证试调谈课谁质贸费资赶达选遗邮"
@@ -87,6 +88,14 @@ def chinese_chars(line: str) -> int:
         return 0
     only = sum(1 for c in line if c in ZH_ONLY)
     return han if only >= 2 or (only >= 1 and han <= 12) else 0
+
+
+def korean_chars(line: str) -> int:
+    """韓国語のまま残っている行なら、その行のハングルの数を返す（かなのある行は引用とみなして 0）。"""
+    if KANA.search(line):
+        return 0
+    n = len(HANGUL.findall(line))
+    return n if n >= 4 else 0
 
 
 def ends_cleanly(text: str) -> bool:
@@ -178,12 +187,33 @@ def check(doc: dict) -> list[str]:
     han = sum(len(HAN.findall(x)) for x in ja_prose)
     if zh >= 200 or (zh >= 60 and zh >= han * 0.15):
         reasons.append("untranslated" if zh >= han * 0.6 else "foreign_left")
+    #    韓国語のままの行が合わせて 200 字以上ある
+    if sum(korean_chars(x) for x in ja_prose) >= 200:
+        reasons.append("foreign_left")
 
     # 5. AI の前置き・断り書きで始まっている
     if PREAMBLE.search(ja):
         reasons.append("preamble")
 
     return sorted(set(reasons))
+
+
+# 本文をサイトに載せてよいライセンス（apps/web/src/lib/license.ts と同じ）
+PERMISSIVE = frozenset({
+    "MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "CC0-1.0", "Unlicense", "0BSD",
+    "MPL-2.0", "CC-BY-4.0", "CC-BY-SA-4.0", "BlueOak-1.0.0", "WTFPL", "UPL-1.0",
+})
+
+
+def missing_translation(doc: dict) -> bool:
+    """本文を載せてよいライセンスで、原文が日本語でないのに、日本語訳がまだ無いもの。"""
+    if any(doc.get(k) for k in HIDDEN):
+        return False
+    if doc.get("language_original") == "ja" or doc.get("is_original"):
+        return False
+    if doc.get("license") not in PERMISSIVE:
+        return False
+    return bool((doc.get("content_full") or "").strip()) and not (doc.get("content_full_ja") or "").strip()
 
 
 def is_target(doc: dict) -> bool:

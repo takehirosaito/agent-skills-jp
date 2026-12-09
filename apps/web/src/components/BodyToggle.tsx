@@ -21,6 +21,15 @@ type Props = {
 
 const PREVIEW_LENGTH = 600;
 
+/** 文章が中国語・韓国語か（かながほとんど無く、漢字かハングルが多い）。
+ *  ライセンスの都合で訳を載せられないスキルで、原文の抜粋をそのまま出さないために使う。 */
+function isChineseOrKorean(text: string): boolean {
+  const kana = (text.match(/[\u3040-\u30ff]/g) ?? []).length;
+  const han = (text.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const hangul = (text.match(/[\uac00-\ud7af]/g) ?? []).length;
+  return hangul >= 30 || (han >= 30 && kana < han * 0.1);
+}
+
 /** Claude が翻訳結果を ```markdown ... ``` で囲んでくることがあるので剥がす */
 function stripCodeFenceWrapper(s: string): string {
   const t = s.trim();
@@ -103,7 +112,7 @@ export function BodyToggle(props: Props) {
                     : "bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                英語原文
+                {languageOriginal && languageOriginal !== "en" ? "原文" : "英語原文"}
               </button>
             </div>
           )}
@@ -152,7 +161,13 @@ export function BodyToggle(props: Props) {
               です。本サイトでは本文プレビューのみを表示しています。利用前に GitHub の原本でライセンス条件をご確認ください。
             </div>
           )}
-          <MarkdownView content={preview + (fullContent.length > PREVIEW_LENGTH ? "\n\n..." : "")} />
+          {isChineseOrKorean(preview) ? (
+            <p className="text-sm text-slate-600 leading-relaxed">
+              このスキルの原文は中国語または韓国語です。ライセンスの都合で日本語訳を掲載できないため、本文のプレビューは表示していません。
+            </p>
+          ) : (
+            <MarkdownView content={preview + (fullContent.length > PREVIEW_LENGTH ? "\n\n..." : "")} />
+          )}
           {!hideExternalLinks && (
             <div className="mt-6 flex gap-3 flex-wrap">
               <a

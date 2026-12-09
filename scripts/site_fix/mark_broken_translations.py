@@ -56,6 +56,8 @@ def main(argv: list[str]) -> int:
         if not hidden:
             visible += 1
         reasons = tc.check(doc) if tc.is_target(doc) else []
+        if not reasons and tc.missing_translation(doc):
+            reasons = ["untranslated"]  # 訳がまだ無い。訳し直しの対象にする
         if tc.is_target(doc):
             targets += 1
         had = bool(doc.get("noindex")) or bool(doc.get("translation_issue"))

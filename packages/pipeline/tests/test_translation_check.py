@@ -67,6 +67,10 @@ class CheckTest(unittest.TestCase):
         )
         self.assertEqual(tc.check(doc(ja)), [])
 
+    def test_korean_left_in_part(self):
+        ko = "\n\n" + "\n\n".join(f"이 단계（{i}）에서는 파일을 스캔하고 실행 가능한 처리 방안을 제시합니다. 반드시 확인하세요." for i in range(8))
+        self.assertEqual(tc.check(doc(ja_full() + ko)), ["foreign_left"])
+
     def test_source_mismatch(self):
         self.assertEqual(tc.check(doc(ja_full(), "../../other/SKILL.md")), ["source_mismatch"])
 
