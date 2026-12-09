@@ -599,7 +599,7 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
   - 今回入れたもののうち、検索に出す 7,595 件はすべて sitemap にある。noindex の 192 件と非表示の 673 件は 1 件も載っていない。
   - 新しいスキルページを 12 件抜き取り、すべて 200。
   - トップの収録件数は 17,937 件。`/new`・`/new/all`・`/feed.xml`・`/robots.txt`・`/ranking`・`/guide`・`/category/ecommerce-marketing`・`/search?q=etsy`・`/api/search?q=etsy`・`/why`・`/find-skills`・`/llms.txt` は 200。
-- npm の `alsel-find-skills` は、次の定期実行（毎週月曜）で 17,937 件版になる。
+- npm: 依頼者の指示で、Actions から公開を手動で 1 回実行し、成功。`alsel-find-skills@0.1.14` が公開された。公開された中身を取り出して確かめた: 内蔵データ 17,937 件。
 - 文言（/why の「唯一のサービス」、/find-skills の「日本最大」）は、依頼者の判断で変えていない。
 
 ### 動画ダウンローダー 5 件の削除（2026-12-09）
