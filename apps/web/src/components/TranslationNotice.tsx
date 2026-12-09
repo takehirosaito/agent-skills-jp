@@ -26,6 +26,9 @@ export function TranslationNotice({
   } else if (issues.some((r) => TRUNCATED.has(r))) {
     message =
       "このスキルの日本語訳は、途中までしか入っていません。続きは「英語原文」に切り替えてご覧ください。";
+  } else if (issues.includes("foreign_left")) {
+    message =
+      "このスキルの日本語訳には、まだ訳せていない部分（中国語のままの文）が残っています。";
   } else {
     return null;
   }
