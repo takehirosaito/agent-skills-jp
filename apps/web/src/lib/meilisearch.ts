@@ -546,8 +546,8 @@ export async function listSkillUrls(): Promise<
 > {
   const PAGE = 1000;
   const HARD_CAP = 50000; // sitemap 1ファイルの上限。超えたら generateSitemaps で分割が要る
-  const out: { slug: string; last_updated: string | null }[] = [];
-  for (let offset = 0; offset < HARD_CAP; offset += PAGE) {
+  type Hit = { slug: string; last_updated?: string | null };
+  const page = async (offset: number) => {
     const res = await index.search("", {
       // noindex のページ（日本語訳が壊れているもの）は sitemap に載せない
       filter: [...EXCLUDE_HIDDEN, "noindex != true"],
@@ -556,14 +556,29 @@ export async function listSkillUrls(): Promise<
       offset,
       attributesToRetrieve: ["slug", "last_updated"],
     });
-    const hits = res.hits as unknown as {
-      slug: string;
-      last_updated?: string | null;
-    }[];
-    for (const h of hits) {
+    return {
+      hits: res.hits as unknown as Hit[],
+      total: res.estimatedTotalHits ?? 0,
+    };
+  };
+
+  // 1 ページ目で全体の件数を知り、残りは同時に取る。
+  // 順番に取ると、件数に比例して時間がかかる。
+  const first = await page(0);
+  const total = Math.min(first.total, HARD_CAP);
+  const offsets: number[] = [];
+  for (let offset = PAGE; offset < total; offset += PAGE) offsets.push(offset);
+  const rest = await Promise.all(offsets.map((o) => page(o)));
+
+  // 念のため、同じ slug が 2 回出ても 1 回だけ載せる
+  const seen = new Set<string>();
+  const out: { slug: string; last_updated: string | null }[] = [];
+  for (const p of [first, ...rest]) {
+    for (const h of p.hits) {
+      if (seen.has(h.slug)) continue;
+      seen.add(h.slug);
       out.push({ slug: h.slug, last_updated: h.last_updated ?? null });
     }
-    if (hits.length < PAGE) break;
   }
   return out;
 }

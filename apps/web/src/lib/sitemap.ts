@@ -8,8 +8,7 @@ import {
 import { SITE_URL } from "@/lib/seo";
 import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
 
-// 1時間ごとに作り直す（スキルの追加・削除が遅くとも1時間で反映される）
-export const revalidate = 3600;
+// sitemap.xml の中身を作る。配信は app/sitemap.xml/route.ts。
 
 // lastModified の方針:
 // - 分かっている日付だけを出す。分からないものは省く（生成時刻で埋めない）。
@@ -23,7 +22,10 @@ function toDate(iso: string | null | undefined): Date | undefined {
   return Number.isNaN(d.getTime()) ? undefined : d;
 }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+/** スキルの一覧が取れなかったときに投げる。配信側は 503 を返し、欠けた sitemap を配らない。 */
+export class SitemapSkillsUnavailable extends Error {}
+
+export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
   const [stats, latestByCategory] = await Promise.all([
     getStats(),
     getLatestUpdateByCategory().catch(() => ({}) as Record<string, string | null>),
@@ -85,21 +87,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   // 個別スキルページ
-  let skillUrls: MetadataRoute.Sitemap = [];
+  // 取得に失敗したときに、スキル抜きの sitemap を配ると、検索エンジンに
+  // 「スキルのページが無くなった」と伝わってしまう。失敗は失敗として上に返す。
+  let skills: Awaited<ReturnType<typeof listSkillUrls>>;
   try {
-    const skills = await listSkillUrls();
-    skillUrls = skills.map((s) => {
-      const lm = toDate(s.last_updated);
-      return {
-        url: `${SITE_URL}/skill/${s.slug}`,
-        changeFrequency: "weekly" as const,
-        priority: 0.5,
-        ...(lm ? { lastModified: lm } : {}),
-      };
-    });
-  } catch {
-    // 取得に失敗したときは、スキル以外のページだけ返す
+    skills = await listSkillUrls();
+  } catch (e) {
+    throw new SitemapSkillsUnavailable(String(e));
   }
+  const skillUrls: MetadataRoute.Sitemap = skills.map((s) => {
+    const lm = toDate(s.last_updated);
+    return {
+      url: `${SITE_URL}/skill/${s.slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+      ...(lm ? { lastModified: lm } : {}),
+    };
+  });
 
   return [...dataPages, ...textPages, ...guideUrls, ...categoryUrls, ...skillUrls];
 }
