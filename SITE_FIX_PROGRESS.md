@@ -590,6 +590,18 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 - あわせて: スキルの一覧が取れないときは、スキル抜きの sitemap を配らず 503 を返す。一覧の取得を順番から同時に変えた（約 6 秒 → 約 1 秒）。
 - 調査用のブランチ `tmp/sitemap-probe` は確認後に削除した。
 
+### 本番反映（2026-12-09）
+依頼者の OK を受けて実施。
+
+- PR #15 を main にマージ（マージコミット 860ae69）。Vercel の本番デプロイは成功。
+- 本番（agent-skills.jp）で確認したこと:
+  - sitemap.xml: 200、XML として妥当、URL 17,761 件（うちスキル 17,711 件）、重複なし。
+  - 今回入れたもののうち、検索に出す 7,595 件はすべて sitemap にある。noindex の 192 件と非表示の 673 件は 1 件も載っていない。
+  - 新しいスキルページを 12 件抜き取り、すべて 200。
+  - トップの収録件数は 17,937 件。`/new`・`/new/all`・`/feed.xml`・`/robots.txt`・`/ranking`・`/guide`・`/category/ecommerce-marketing`・`/search?q=etsy`・`/api/search?q=etsy`・`/why`・`/find-skills`・`/llms.txt` は 200。
+- npm の `alsel-find-skills` は、次の定期実行（毎週月曜）で 17,937 件版になる。
+- 文言（/why の「唯一のサービス」、/find-skills の「日本最大」）は、依頼者の判断で変えていない。
+
 ### 動画ダウンローダー 5 件の削除（2026-12-09）
 - 追加収集で、段階1・段階11 で「載せない」と決めた種類（動画・音楽のダウンローダー）が 5 件入っていた。取り込みの時点で除外リストに無く、弾けていなかった。npm 公開後の中身の確認で見つけた。
 - 対象: `youtube-downloader`（ComposioHQ/awesome-claude-skills）、`video-downloader`（nexu-io/open-design）、`video-download`（OpenMontageInc/OpenMontage）、`yt-dlp-downloader`（MapleShaw/yt-dlp-downloader-skill）、`yt-search-download`（joeseesun/yt-search-download）。
