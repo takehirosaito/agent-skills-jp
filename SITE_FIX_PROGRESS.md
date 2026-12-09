@@ -610,3 +610,10 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 - 再発防止: `packages/pipeline/excluded_skills.txt` に 5 件を足した。収集・取り込みのスクリプトはこのリストを見て除外する。
 - `skills-index.json` を作り直した（17,932 件）。npm の `alsel-find-skills@0.1.14`（17,937 件）にはこの 5 件が入ったまま。次の公開で外れる。
 - 判断していないもの: 動画を扱う途中で yt-dlp を使うスキル（`watch` など）、論文のダウンロード（`nature-downloader`・`cnki-download`）は、種類が違うので残している。
+
+## 動画ダウンローダー除外の本番反映と npm 0.1.15（2026-12-09）
+
+- PR #17 を main にマージした（78bcfd1）。
+- npm `alsel-find-skills@0.1.15` を公開した。中身は 17,932 件で、外した動画ダウンローダー 5 件は入っていない（公開された tarball を取り出して確認）。
+- 本番の sitemap は、公開から約 1 時間後に自動で作り直された（スキル 17,711 → 17,706 件）。その後はキャッシュから返っている。
+

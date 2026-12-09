@@ -47,4 +47,6 @@
   - 調べて書いたスキルなので `source_type: editorial` にした（クレジットは「ALSEL が作成」だけが出る。支援実績をもとにした、という文は出ない）。
   - 数字は公式の資料で確認できたものだけを書いた（メルカリShops の手数料と CSV の仕様、ステマ規制の告示日と適用日、総付景品の上限、クレジットカード・セキュリティガイドライン 6.0 版、ChatGPT の商品フィードの必須項目）。TikTok Shop の文字数・画像の規定、楽天・Amazon・Yahoo! のレビュー特典の現行ルールは確認できなかったので、数字を書かず「公式で確認」とした。
 - 確認: `scripts/ingest_originals.py --dry-run` で 10 件とも新規として読める。本番に同じ slug は無い。Python テスト通過。
-- **まだやっていないこと**: 本番の索引への投入、本番 URL の確認、`skills-index.json` の作り直し。
+- 本番の索引に投入（task 137 succeeded、10/10 件が is_original=true）。本番 URL `https://agent-skills.jp/skill/<slug>` は 10 本とも 200、クレジット表示あり、noindex なし。
+- `skills-index.json` を作り直した（17,932 → 17,942 件。新しい 10 本を含む）。
+- 残り: この PR の main へのマージ（マージ後に npm の一覧にも 10 本が入る）。
