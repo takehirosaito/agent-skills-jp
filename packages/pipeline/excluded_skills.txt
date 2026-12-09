@@ -14,3 +14,10 @@ davila7/claude-code-templates cli-tool/components/skills/media/video-downloader/
 steipete/agent-scripts skills/video-transcript-downloader/SKILL.md
 958877748/skills skills/bilibili-downloader/SKILL.md
 daymade/claude-code-skills youtube-downloader/SKILL.md
+
+# 追加収集（2026-12-09）で入ってしまった、同じ種類のもの（動画のダウンローダー）
+ComposioHQ/awesome-claude-skills video-downloader/SKILL.md
+nexu-io/open-design skills/video-downloader/SKILL.md
+OpenMontageInc/OpenMontage .agents/skills/video-download/SKILL.md
+MapleShaw/yt-dlp-downloader-skill SKILL.md
+joeseesun/yt-search-download SKILL.md
