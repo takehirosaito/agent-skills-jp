@@ -37,3 +37,14 @@
 ## ログ
 - Batch1: 5本作成→data/＋skills/両方に配置→09 SLUGS追加→prod Meili upsert(task33 succeeded)→Meili検証5/5→本番URL 200×5→commit 2c4fc81。再デプロイ不要で200化を確認。
 - Batch2: 5本→prod Meili upsert(task34)→検証5/5→200×5→commit 9ca89ea。注: ingestのslug指定はzshでword-split無効のため1個ずつ列挙する。
+
+## 追加 10 本（2026-12-09）
+
+- ブランチ `feat/original-skills-2026-12`。`skills/<slug>/SKILL.md` に 10 本を作成（各 7〜9 KB）。
+- slug: tiktok-shop-listing-checker, mercari-shops-item-setup, stealth-marketing-pr-label-check, fraud-order-screening-checklist, review-request-mail-builder, ga4-ec-funnel-diagnosis, ai-search-product-data-readiness, holiday-shipping-notice-builder, preorder-backorder-notice-builder, package-insert-planner
+- 決めたこと:
+  - 当初の案の「定期購入の最終確認画面チェック」は、既存の `tokutei-shotorihiki-page-checker` と重なるので、「不正注文の見分けと対応」に替えた。
+  - 調べて書いたスキルなので `source_type: editorial` にした（クレジットは「ALSEL が作成」だけが出る。支援実績をもとにした、という文は出ない）。
+  - 数字は公式の資料で確認できたものだけを書いた（メルカリShops の手数料と CSV の仕様、ステマ規制の告示日と適用日、総付景品の上限、クレジットカード・セキュリティガイドライン 6.0 版、ChatGPT の商品フィードの必須項目）。TikTok Shop の文字数・画像の規定、楽天・Amazon・Yahoo! のレビュー特典の現行ルールは確認できなかったので、数字を書かず「公式で確認」とした。
+- 確認: `scripts/ingest_originals.py --dry-run` で 10 件とも新規として読める。本番に同じ slug は無い。Python テスト通過。
+- **まだやっていないこと**: 本番の索引への投入、本番 URL の確認、`skills-index.json` の作り直し。
