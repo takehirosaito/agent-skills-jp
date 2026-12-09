@@ -589,3 +589,12 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 - 直しの確認: 使い回しを 60 秒にしたプレビューで、79 秒後と 93 秒後に `STALE` → 直後に `age` が 10 秒前後に戻ることを 2 回確かめた（作り直されている）。スキル 17,711 件、XML の形式は前と同じ。
 - あわせて: スキルの一覧が取れないときは、スキル抜きの sitemap を配らず 503 を返す。一覧の取得を順番から同時に変えた（約 6 秒 → 約 1 秒）。
 - 調査用のブランチ `tmp/sitemap-probe` は確認後に削除した。
+
+### 動画ダウンローダー 5 件の削除（2026-12-09）
+- 追加収集で、段階1・段階11 で「載せない」と決めた種類（動画・音楽のダウンローダー）が 5 件入っていた。取り込みの時点で除外リストに無く、弾けていなかった。npm 公開後の中身の確認で見つけた。
+- 対象: `youtube-downloader`（ComposioHQ/awesome-claude-skills）、`video-downloader`（nexu-io/open-design）、`video-download`（OpenMontageInc/OpenMontage）、`yt-dlp-downloader`（MapleShaw/yt-dlp-downloader-skill）、`yt-search-download`（joeseesun/yt-search-download）。
+- バックアップ: `data/backups/20261209-100115-removed-skills/`（全項目つき 5 件）。
+- 削除: 索引全体 23,854 → 23,849、サイト表示 17,937 → 17,932、「音声・動画・メディア」659 → 654。5 件の URL はすべて本番で 404。
+- 再発防止: `packages/pipeline/excluded_skills.txt` に 5 件を足した。収集・取り込みのスクリプトはこのリストを見て除外する。
+- `skills-index.json` を作り直した（17,932 件）。npm の `alsel-find-skills@0.1.14`（17,937 件）にはこの 5 件が入ったまま。次の公開で外れる。
+- 判断していないもの: 動画を扱う途中で yt-dlp を使うスキル（`watch` など）、論文のダウンロード（`nature-downloader`・`cnki-download`）は、種類が違うので残している。
