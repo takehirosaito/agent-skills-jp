@@ -27,6 +27,8 @@ _HEADING_RX = re.compile(r"^#{1,6}\s+\S")
 _FRONTMATTER_RX = re.compile(r"\A---[ \t]*\n.*?\n---[ \t]*\n", re.S)
 _WRAPPER_RX = re.compile(r"\A```(?:markdown|md)?[ \t]*\n(.*)\n```[ \t]*\Z", re.S)
 _CJK_RX = re.compile(r"[぀-ヿ一-鿿]")
+_KANA_RX = re.compile(r"[぀-ヿ]")
+_HAN_RX = re.compile(r"[一-鿿]")
 
 PROMPT = """以下は AI エージェント向けスキルパッケージの SKILL.md（Markdown）の一部です（全 {total} 個に分けたうちの {index} 個目）。
 
@@ -45,6 +47,14 @@ PROMPT = """以下は AI エージェント向けスキルパッケージの SKI
 {retry_note}
 原文:
 {content}"""
+
+# 原文が中国語のとき、漢字の文がそのまま返ってくることが多いので、はっきり書く
+ZH_NOTE = (
+    "\n注意: この原文は中国語です。漢字の文をそのまま写さないでください。"
+    "必ず、ひらがな・カタカナを使った日本語の文に書き直します"
+    "（例: 「扫描全程只读」→「スキャンは最初から最後まで読み取り専用です」）。"
+    "見出し・表・箇条書きの中の中国語も、すべて日本語にします。\n"
+)
 
 RETRY_NOTE = "\n注意: 前の試行は「{problem}」ため使えませんでした。上のルールを守って訳し直してください。\n"
 
@@ -192,6 +202,32 @@ def drop_added_title(source: str, output: str) -> str:
     return "".join(lines[:i] + rest)
 
 
+def chinese_left(text: str) -> tuple[int, int]:
+    """(中国語のままの行にある漢字の数, コードの外の漢字の数)"""
+    import translation_check as tc
+
+    lines = tc.prose_lines(text)
+    return sum(tc.chinese_chars(x) for x in lines), sum(len(_HAN_RX.findall(x)) for x in lines)
+
+
+def looks_chinese(text: str) -> bool:
+    """かたまりの文が、おもに中国語か。"""
+    zh, han = chinese_left(text)
+    return zh >= 20 and zh >= han * 0.3
+
+
+def not_japanese(output: str) -> str | None:
+    """訳が日本語になっていなければ、その理由。"""
+    prose = "".join(s for k, s in _blocks(output) if k == "prose")
+    han, kana = len(_HAN_RX.findall(prose)), len(_KANA_RX.findall(prose))
+    if han >= 40 and kana < 10:
+        return "日本語になっていない（かなが無く、中国語のまま）"
+    zh, han_lines = chinese_left(output)
+    if zh >= 100 and zh >= han_lines * 0.3:
+        return "中国語のままの文が残っている"
+    return None
+
+
 def chunk_problem(source: str, output: str) -> str | None:
     """訳したかたまりが原文と合っているか。合っていれば None、合わなければ理由。"""
     sh, sf = count_structure(source)
@@ -204,6 +240,10 @@ def chunk_problem(source: str, output: str) -> str | None:
     letters = re.sub(r"[\s\W\d_]", "", prose)
     if len(letters) >= 200 and len(_CJK_RX.findall(output)) < 20:
         return "日本語になっていない"
+    if len(letters) >= 200:
+        bad = not_japanese(output)
+        if bad:
+            return bad
     if len(source.strip()) >= 400 and len(output.strip()) < len(source.strip()) * 0.15:
         return "短すぎる"
     return None
@@ -324,7 +364,8 @@ def translate_chunk(client, source: str, index: int, total: int, usage: dict | N
         return source  # コードだけのかたまり。訳すものが無い
     masked = prepared.masked
     last = "?"
-    note = ""
+    base = ZH_NOTE if looks_chinese(masked) else ""
+    note = base
     for _ in range(tries):
         prompt = PROMPT.format(total=total, index=index, content=masked, retry_note=note)
         with client.messages.stream(
@@ -348,7 +389,7 @@ def translate_chunk(client, source: str, index: int, total: int, usage: dict | N
         if out is not None:
             return out
         last = problem
-        note = RETRY_NOTE.format(problem=problem)
+        note = base + RETRY_NOTE.format(problem=problem)
     raise TranslationFailed(last)
 
 

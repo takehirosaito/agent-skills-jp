@@ -67,7 +67,9 @@ def main(argv: list[str]) -> int:
             before.append({"id": doc["id"], "slug": doc["slug"], "license": doc.get("license"),
                            "noindex": doc.get("noindex"), "translation_issue": doc.get("translation_issue"),
                            "new_reasons": reasons})
-        elif had:
+        elif had and tc.is_target(doc):
+            # 印を外すのは、訳があって点検に通ったものだけ。
+            # 訳がまだ無いもの（取り込み時に「未翻訳」の印を付けたもの）や、非表示のものは触らない。
             to_clear.append({"id": doc["id"], "noindex": False, "translation_issue": []})
             before.append({"id": doc["id"], "slug": doc["slug"], "license": doc.get("license"),
                            "noindex": doc.get("noindex"), "translation_issue": doc.get("translation_issue"),
