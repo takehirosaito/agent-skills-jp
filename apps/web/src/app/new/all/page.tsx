@@ -7,7 +7,7 @@ export const revalidate = 300;
 
 const TITLE = "新着スキル（全体）";
 const DESCRIPTION =
-  "Agent Skills by ALSEL に収録している全スキルを、更新日の新しい順に一覧表示。Claude、OpenAI Codex、Gemini CLI などに対応するスキルの新着を確認できます。";
+  "Agent Skills by ALSEL に収録している全スキルを、更新日の新しい順に一覧表示。Claude・Codex・Gemini CLI などで使うスキルの新着を確認できます。";
 
 export const metadata: Metadata = {
   title: TITLE,

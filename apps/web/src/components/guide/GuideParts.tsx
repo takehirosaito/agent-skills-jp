@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Skill } from "@/lib/meilisearch";
-import { CATEGORY_LABELS, VENDOR_LABELS } from "@/lib/meilisearch";
+import { CATEGORY_LABELS } from "@/lib/meilisearch";
+import { officialLabel } from "@/lib/official";
 import { formatDateJa, isoDateJst } from "@/lib/format";
 import { clipAtSentence } from "@/lib/text";
 import {
@@ -160,7 +161,9 @@ export function RankedSkillList({
                 {s.license && (
                   <div className="flex gap-1">
                     <dt>ライセンス</dt>
-                    <dd className="font-semibold text-slate-700">{s.license}</dd>
+                    <dd className="font-semibold text-slate-700">
+                      {s.license === "unknown" || s.license === "NOASSERTION" ? "未確認" : s.license}
+                    </dd>
                   </div>
                 )}
                 {date && (
@@ -174,8 +177,10 @@ export function RankedSkillList({
                 <div className="flex gap-1">
                   <dt className="shrink-0">分類</dt>
                   <dd>
-                    {CATEGORY_LABELS[s.category] ?? s.category}・
-                    {VENDOR_LABELS[s.vendor] ?? s.vendor}
+                    {CATEGORY_LABELS[s.category] ?? s.category}
+                    {!s.is_original && officialLabel(s.repo_name)
+                      ? `・${officialLabel(s.repo_name)}`
+                      : ""}
                   </dd>
                 </div>
                 {!s.is_original && s.repo_name && (

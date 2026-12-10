@@ -8,7 +8,6 @@ import {
   getStats,
   isSortKey,
   CATEGORY_LABELS,
-  VENDOR_LABELS,
   SORT_OPTIONS,
   type SortKey,
 } from "@/lib/meilisearch";
@@ -20,14 +19,13 @@ import { JsonLd } from "@/components/JsonLd";
 const PER_PAGE = 60;
 
 type RawParams = {
-  vendor?: string | string[];
   category?: string | string[];
   page?: string | string[];
   sort?: string | string[];
 };
 type SearchParams = Promise<RawParams>;
 
-type State = { vendor?: string; category?: string; sort: SortKey; page: number };
+type State = { category?: string; sort: SortKey; page: number };
 
 function one(v: string | string[] | undefined): string | undefined {
   return Array.isArray(v) ? v[0] : v;
@@ -41,12 +39,10 @@ const OLD_SORT: Record<string, SortKey> = {
 };
 
 function readState(sp: RawParams): State {
-  const vendor = one(sp.vendor);
   const category = one(sp.category);
   const sortRaw = one(sp.sort);
   const sort: SortKey = isSortKey(sortRaw) ? sortRaw : (OLD_SORT[sortRaw ?? ""] ?? "quality");
   return {
-    vendor: vendor && VENDOR_LABELS[vendor] ? vendor : undefined,
     category: category && CATEGORY_LABELS[category] ? category : undefined,
     sort,
     page: Math.min(1000, Math.max(1, parseInt(one(sp.page) ?? "1", 10) || 1)),
@@ -56,7 +52,6 @@ function readState(sp: RawParams): State {
 function hrefWith(state: State, change: Partial<State>): string {
   const next = { ...state, page: 1, ...change };
   const params = new URLSearchParams();
-  if (next.vendor) params.set("vendor", next.vendor);
   if (next.category) params.set("category", next.category);
   if (next.sort !== "quality") params.set("sort", next.sort);
   if (next.page > 1) params.set("page", String(next.page));
@@ -73,7 +68,7 @@ export async function generateMetadata({
   const stats = await getStats();
   const countText = skillCountText(stats.totalSkills);
   // 絞り込み・並べ替えをしたページは登録させない。ページ送りだけのページは、それぞれを登録の対象にする
-  const filtered = !!state.vendor || !!state.category || state.sort !== "quality";
+  const filtered = !!state.category || state.sort !== "quality";
   const pageNote = state.page > 1 ? `（${state.page}ページ目）` : "";
   const title = `Agent Skills 一覧｜全スキルを品質スコア順に${pageNote}`;
   const description = `Agent Skills by ALSEL に収録している全 ${countText}のスキルの一覧${pageNote}。日本語の説明つきで、品質スコア順・スター数順・新着順に並べ替えられます。`;
@@ -106,7 +101,6 @@ export default async function DirectoryPage({
 }) {
   const state = readState(await searchParams);
   const result = await listSkillsPaged({
-    vendor: state.vendor,
     category: state.category,
     sort: state.sort,
     page: state.page,
@@ -128,7 +122,6 @@ export default async function DirectoryPage({
       </h1>
       <p className="mt-2 text-slate-600">
         全 <strong className="text-slate-900">{result.total.toLocaleString()}</strong> 件
-        {state.vendor && <> · 対応AI: {VENDOR_LABELS[state.vendor]}</>}
         {state.category && <> · カテゴリ: {CATEGORY_LABELS[state.category]}</>}
         。ALSEL独自スキルを先頭に、そのあとは
         {SORT_OPTIONS[state.sort].label}に並べています。

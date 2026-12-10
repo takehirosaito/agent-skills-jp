@@ -233,7 +233,7 @@ export default async function WhyPage() {
                 <tr>
                   <td className="py-3 px-4 font-medium">検索精度</td>
                   <td className="py-3 px-4 bg-blue-50 font-semibold">
-                    用途・対応AI・導入方法から絞込
+                    用途・カテゴリ・ライセンスから絞込
                   </td>
                   <td className="py-3 px-4">基本検索</td>
                   <td className="py-3 px-4">基本検索</td>

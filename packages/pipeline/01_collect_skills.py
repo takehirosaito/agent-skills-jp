@@ -130,8 +130,8 @@ def detect_vendor(path: str, repo: str = "") -> str:
     # パスベース判定(最優先)
     if ".claude/skills/" in p or ".claude/agents/" in p or ".claude/commands/" in p:
         return "claude"
-    if ".agents/skills/" in p:
-        return "openai"
+    # .agents/skills/ は、複数のツールが共通で読む置き場所（agentskills.io の説明による）。
+    # 1 つのツール向けとは言えないので、ここでは判定しない（持ち主・リポジトリ名の判定に進む）。
     if "opencode/skills/" in p:
         return "opencode"
     if ".gemini/skills/" in p:

@@ -8,9 +8,8 @@ import {
   OtherGuides,
   Prose,
   RankedSkillList,
-  SelectionCriteria,
 } from "@/components/guide/GuideParts";
-import { getRankedSkills, getStats } from "@/lib/meilisearch";
+import { getOfficialSkills } from "@/lib/meilisearch";
 import {
   DOCS_CHECKED_LABEL,
   breadcrumbJsonLd,
@@ -24,12 +23,13 @@ const PATH = "/guide/codex-skills";
 const TITLE = "Codex Skills 一覧・使い方｜置き場所・呼び出し方";
 const H1 = "Codex Skills 一覧・使い方";
 const DESCRIPTION =
-  "OpenAI の Codex のスキル（Codex Skills）の使い方を、公式ドキュメントをもとに整理。置き場所、SKILL.md の決まり、呼び出し方、追加のしかたと、OpenAI（Codex）向けのスキルを品質スコア順に並べた一覧です。";
+  "OpenAI の Codex のスキル（Codex Skills）の使い方を、公式ドキュメントをもとに整理。置き場所、SKILL.md の決まり、呼び出し方、追加のしかたと、OpenAI が公式リポジトリで公開しているスキルの一覧です。";
 const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
 ];
-const LIMIT = 15;
+// OpenAI の公式リポジトリのスキルは数が少ないので、条件に合うものを全部載せる
+const LIMIT = 60;
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
 
@@ -49,12 +49,8 @@ const FAQ: FaqItem[] = [
 ];
 
 export default async function Page() {
-  const [stats, ranked] = await Promise.all([
-    getStats(),
-    getRankedSkills({ vendor: "openai", limit: LIMIT }),
-  ]);
-  const openaiTotal = stats.byVendor.openai ?? 0;
-  const listName = "OpenAI（Codex）向けのスキル（品質スコア順）";
+  const ranked = await getOfficialSkills({ official: "openai", limit: LIMIT, anyLicense: true });
+  const listName = "OpenAI 公式リポジトリのスキル（品質スコア順）";
 
   return (
     <main className="max-w-4xl mx-auto py-10 px-6">
@@ -66,7 +62,7 @@ export default async function Page() {
       />
       <GuideHeader crumbs={CRUMBS} title={H1}>
         <p>
-          Codex は、決まった場所に置いたスキルのフォルダを読み込みます。このページでは、置き場所と呼び出し方を OpenAI の公式ドキュメントをもとにまとめ、あわせて OpenAI（Codex）向けのスキルを品質スコア順に並べます。
+          Codex は、決まった場所に置いたスキルのフォルダを読み込みます。このページでは、置き場所と呼び出し方を OpenAI の公式ドキュメントをもとにまとめ、あわせて OpenAI が公式リポジトリで公開しているスキルを品質スコア順に並べます。
         </p>
         <p className="text-sm text-slate-500">公式ドキュメントの確認日: {DOCS_CHECKED_LABEL}</p>
       </GuideHeader>
@@ -134,7 +130,7 @@ export default async function Page() {
       <GuideSection title="このサイトのスキルを入れる">
         <Prose>
           <ol>
-            <li>下の一覧や <Link href="/directory?vendor=openai">OpenAI 向けのスキル一覧</Link> から、スキルのページを開く。</li>
+            <li>下の一覧や <Link href="/search">スキルの検索</Link> から、スキルのページを開く。</li>
             <li>説明・ライセンス・原本のリポジトリを確認する。</li>
             <li>
               ページの「インストール」欄で Codex を選んでコマンドを実行するか、ZIP をダウンロードして <code>~/.agents/skills/</code> に展開する。
@@ -147,23 +143,14 @@ export default async function Page() {
         <OfficialSources keys={["codex", "spec"]} />
       </GuideSection>
 
-      <GuideSection id="ranking" title={`OpenAI（Codex）向けスキル 品質スコア順の ${ranked.skills.length} 件`}>
+      <GuideSection id="ranking" title={`OpenAI 公式リポジトリのスキル ${ranked.skills.length} 件`}>
+        <p className="text-slate-700 mb-4">
+          OpenAI 自身の GitHub アカウント（openai）が公開しているリポジトリのスキルのうち、このサイトに収録していて日本語の説明があるものを、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが「未確認」のものは、このサイトでは本文を載せていません。原本のリポジトリで確認してください。Agent Skills は共通の形式なので、ここに無いスキルも Codex で読み込めます（このサイトでは動作を確かめていません）。
+        </p>
         <RankedSkillList skills={ranked.skills} />
-        <div className="mt-6">
-          <SelectionCriteria
-            conditions={[
-              `対応AIが「OpenAI」として収録されているスキル${
-                openaiTotal > 0 ? `（${openaiTotal.toLocaleString()} 件）` : ""
-              }が対象。`,
-            ]}
-            candidates={ranked.candidates}
-            shown={ranked.skills.length}
-            dataDate={stats.lastUpdated}
-          />
-        </div>
         <p className="mt-4 text-sm">
-          <Link href="/directory?vendor=openai" className="text-blue-700 underline">
-            OpenAI 向けのスキルをすべて見る
+          <Link href="/directory" className="text-blue-700 underline">
+            スキルをすべて見る
           </Link>
         </p>
       </GuideSection>

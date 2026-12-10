@@ -1,3 +1,4 @@
+import { OFFICIAL_NOTE, officialLabel } from "@/lib/official";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -5,7 +6,6 @@ import {
   getSkillBySlug,
   getRelatedSkills,
   CATEGORY_LABELS,
-  VENDOR_LABELS,
 } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
 import { SkillCard } from "@/components/SkillCard";
@@ -45,18 +45,12 @@ export async function generateMetadata({
     // layout の template が " | Agent Skills by ALSEL" を付ける
     return { title: "Not Found" };
   }
-  // 対応AI情報を description 冒頭に付けて CTR を上げる。
-  // skill.vendor → 表示ラベル。"generic" は主要3AIに対応する旨を明示。
-  const vendorAILabel: Record<string, string> = {
-    claude: "Claude",
-    openai: "OpenAI Codex",
-    gemini: "Gemini CLI",
-    opencode: "OpenCode",
-    generic: "Claude / OpenAI Codex / Gemini CLI",
-  };
-  const aiLabel =
-    vendorAILabel[skill.vendor] ?? "Claude / OpenAI Codex / Gemini CLI";
-  const prefix = `${aiLabel} 対応のAgent Skill。`;
+  // description の冒頭。Agent Skills は共通の形式なので「◯◯対応」「◯◯向け」とは書かない。
+  // ツールを作っている会社自身のリポジトリのスキルだけ、そのことを書く。
+  const official = skill.is_original ? null : officialLabel(skill.repo_name);
+  const prefix = official
+    ? `${official}リポジトリの Agent Skill。`
+    : "Agent Skills 形式のスキル。";
   const rawDesc = skill.description_ja || skill.description_original || "";
   // 文の途中で切れないよう、句点の位置で 120 字以内に収める
   const description = skillMetaDescription(
@@ -104,7 +98,7 @@ export default async function SkillPage({ params }: { params: Params }) {
     : null;
 
   const categoryLabel = CATEGORY_LABELS[skill.category] ?? skill.category;
-  const vendorLabel = VENDOR_LABELS[skill.vendor] ?? skill.vendor;
+  const official = skill.is_original ? null : officialLabel(skill.repo_name);
   const licensePolicy = classifyLicense(skill.license);
   const url = canonical(`/skill/${skill.slug}`);
   const skillDescription = stripCredit(
@@ -172,9 +166,14 @@ export default async function SkillPage({ params }: { params: Params }) {
           >
             {categoryLabel}
           </Link>
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
-            対応AI: {vendorLabel}
-          </span>
+          {official && (
+            <span
+              className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
+              title={OFFICIAL_NOTE}
+            >
+              {official}
+            </span>
+          )}
           {!skill.is_original && (
             <span
               className="inline-flex items-center gap-1 text-xs text-slate-500"

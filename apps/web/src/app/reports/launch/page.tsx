@@ -6,7 +6,6 @@ import {
   listSkills,
   CATEGORY_LABELS,
   CATEGORY_ICONS,
-  VENDOR_LABELS,
 } from "@/lib/meilisearch";
 import { SITE_NAME, canonical } from "@/lib/seo";
 
@@ -34,9 +33,6 @@ export default async function LaunchReportPage() {
     listSkills({ limit: 100, sort: "quality_score:desc" }),
   ]);
 
-  const vendorEntries = Object.entries(stats.byVendor).sort(
-    (a, b) => (b[1] as number) - (a[1] as number),
-  );
   const categoryEntries = Object.entries(stats.byCategory).sort(
     (a, b) => (b[1] as number) - (a[1] as number),
   );
@@ -53,7 +49,7 @@ export default async function LaunchReportPage() {
 
       <section className="mb-12">
         <h2 className="text-2xl font-bold mb-4">📊 収集サマリ</h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div className="p-6 bg-blue-50 rounded-lg">
             <div className="text-sm text-slate-600">総スキル数</div>
             <div className="text-3xl font-bold text-blue-700">
@@ -67,29 +63,10 @@ export default async function LaunchReportPage() {
             </div>
           </div>
           <div className="p-6 bg-slate-50 rounded-lg">
-            <div className="text-sm text-slate-600">対応エージェント</div>
-            <div className="text-3xl font-bold">{vendorEntries.length}</div>
-          </div>
-          <div className="p-6 bg-slate-50 rounded-lg">
             <div className="text-sm text-slate-600">公開日</div>
             <div className="text-3xl font-bold">2026</div>
           </div>
         </div>
-      </section>
-
-      <section className="mb-12">
-        <h2 className="text-2xl font-bold mb-4">🏷 ベンダー別件数</h2>
-        <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {vendorEntries.map(([v, c]) => (
-            <li
-              key={v}
-              className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
-            >
-              <span className="font-medium">{VENDOR_LABELS[v] ?? v}</span>
-              <span className="text-slate-600">{(c as number).toLocaleString()} 件</span>
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="mb-12">

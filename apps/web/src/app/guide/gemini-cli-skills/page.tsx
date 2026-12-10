@@ -9,7 +9,7 @@ import {
   Prose,
   RankedSkillList,
 } from "@/components/guide/GuideParts";
-import { getRankedSkills, getStats } from "@/lib/meilisearch";
+import { getOfficialSkills } from "@/lib/meilisearch";
 import {
   DOCS_RECHECKED,
   breadcrumbJsonLd,
@@ -24,7 +24,7 @@ const PATH = "/guide/gemini-cli-skills";
 const TITLE = "Gemini CLI の Agent Skills｜置き場所・使い方とスキル一覧";
 const H1 = "Gemini CLI の Agent Skills";
 const DESCRIPTION =
-  "Gemini CLI で Agent Skills を使う方法を、公式ドキュメントをもとに整理。スキルの置き場所と優先順位、使われるときの流れ、管理のコマンド、入れ方をまとめ、Gemini 向けのスキルを品質スコア順に並べました。";
+  "Gemini CLI で Agent Skills を使う方法を、公式ドキュメントをもとに整理。スキルの置き場所と優先順位、使われるときの流れ、管理のコマンド、入れ方をまとめ、Google が公式リポジトリで公開しているスキルを品質スコア順に並べました。";
 const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
@@ -53,12 +53,8 @@ const FAQ: FaqItem[] = [
 ];
 
 export default async function Page() {
-  const [stats, ranked] = await Promise.all([
-    getStats(),
-    getRankedSkills({ vendor: "gemini", limit: LIMIT }),
-  ]);
-  const geminiTotal = stats.byVendor.gemini ?? 0;
-  const listName = "Gemini 向けスキル（品質スコア順）";
+  const ranked = await getOfficialSkills({ official: "google", limit: LIMIT });
+  const listName = "Google 公式リポジトリのスキル（品質スコア順）";
 
   return (
     <main className="max-w-4xl mx-auto py-10 px-6">
@@ -70,7 +66,7 @@ export default async function Page() {
       />
       <GuideHeader crumbs={CRUMBS} title={H1}>
         <p>
-          Gemini CLI は、決まった場所に置いた Agent Skills（SKILL.md を入れたフォルダ）を読み込みます。このページでは、置き場所、使われるときの流れ、管理のコマンドを公式ドキュメントをもとにまとめ、あわせて Gemini 向けのスキルを品質スコア順に並べます。
+          Gemini CLI は、決まった場所に置いた Agent Skills（SKILL.md を入れたフォルダ）を読み込みます。このページでは、置き場所、使われるときの流れ、管理のコマンドを公式ドキュメントをもとにまとめ、あわせて Google が公式リポジトリで公開しているスキルを品質スコア順に並べます。
         </p>
         <p className="text-sm text-slate-500">公式ドキュメントの確認日: {DOCS_RECHECKED.label}</p>
       </GuideHeader>
@@ -155,7 +151,7 @@ gemini skills uninstall my-skill --scope workspace`}</code>
         <Prose>
           <ol>
             <li>
-              下の一覧や <Link href="/search?vendor=gemini">Gemini 向けのスキル一覧</Link> から、スキルのページを開く。
+              下の一覧や <Link href="/search">スキルの検索</Link> から、スキルのページを開く。
             </li>
             <li>説明・ライセンス・原本のリポジトリを確認する。</li>
             <li>
@@ -172,16 +168,16 @@ gemini skills uninstall my-skill --scope workspace`}</code>
         <OfficialSources keys={["gemini", "geminiTutorial", "spec"]} checked={DOCS_RECHECKED} />
       </GuideSection>
 
-      <GuideSection id="ranking" title={`Gemini 向けスキル 品質スコア順の ${ranked.skills.length} 件`}>
+      <GuideSection id="ranking" title={`Google 公式リポジトリのスキル 品質スコア順の ${ranked.skills.length} 件`}>
         <p className="text-slate-700 mb-4">
-          対応AIが「Google Gemini」として収録されているスキル
-          {geminiTotal > 0 ? `（${geminiTotal.toLocaleString()} 件）` : ""}
-          から、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが MIT・Apache-2.0 などで、日本語の説明があるものが対象です。同じリポジトリからは2件まで。
+          Google 自身の GitHub アカウント（google、google-gemini、google-deepmind など）が公開しているリポジトリのスキル
+          {ranked.candidates > 0 ? `（条件に合うもの ${ranked.candidates.toLocaleString()} 件）` : ""}
+          から、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが MIT・Apache-2.0 などで、日本語の説明があるものが対象です。Agent Skills は共通の形式なので、ここに無いスキルも Gemini CLI で読み込めます（このサイトでは動作を確かめていません）。
         </p>
         <RankedSkillList skills={ranked.skills} />
         <p className="mt-4 text-sm flex flex-wrap gap-x-4 gap-y-1">
-          <Link href="/search?vendor=gemini" className="text-blue-700 underline">
-            Gemini 向けのスキルをすべて見る
+          <Link href="/directory" className="text-blue-700 underline">
+            スキルをすべて見る
           </Link>
           <Link href="/guide/agent-skills-toha" className="text-blue-700 underline">
             Agent Skills とは

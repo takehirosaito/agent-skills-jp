@@ -15,7 +15,7 @@ const PATH = "/guide";
 const TITLE = "まとめ・ガイド一覧";
 const H1 = "まとめ・ガイド";
 const DESCRIPTION =
-  "Agent Skills のしくみの解説、Claude・Claude Code・Codex 向けのスキル一覧、職種別のスキル、カテゴリ別ランキングへの入口です。一覧はどれも、品質スコア・スター数・ライセンス・更新日で機械的に選んでいます。";
+  "Agent Skills のしくみの解説、Claude・Claude Code・Codex などツールごとの使い方、職種別のスキル、カテゴリ別ランキングへの入口です。一覧はどれも、品質スコア・スター数・ライセンス・更新日で機械的に選んでいます。";
 const CRUMBS = [{ name: "まとめ", path: PATH }];
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });

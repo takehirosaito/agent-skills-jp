@@ -24,7 +24,7 @@ const PATH = "/guide/claude-skills-osusume";
 const TITLE = "Claude Skills おすすめ一覧｜品質スコア順と選び方";
 const H1 = "Claude Skills おすすめ一覧";
 const DESCRIPTION =
-  "Claude 向けに公開されているスキル（Claude Skills）を、品質スコア・スター数・更新日で機械的に並べた、おすすめの一覧です。選び方の基準と、Claude Code・Claude アプリへの入れ方もあわせて載せています。";
+  "Claude で読み込める形式のスキル（Agent Skills・Claude Skills）を、品質スコア・スター数・更新日で機械的に並べた、おすすめの一覧です。選び方の基準と、Claude Code・Claude アプリへの入れ方もあわせて載せています。";
 const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
@@ -36,7 +36,7 @@ export const metadata = guideMetadata({ path: PATH, title: TITLE, description: D
 const FAQ: FaqItem[] = [
   {
     q: "この「おすすめ」は、どうやって選んでいますか？",
-    a: "人が選んだものではありません。Claude 向けとして収録しているスキルを、品質スコア（公開情報から自動で計算した点数）、スター数、更新日の順で機械的に並べています。対象は、ライセンスが MIT・Apache-2.0 などで、日本語の説明があるスキルです。同じリポジトリからは2件までにしています。",
+    a: "人が選んだものではありません。このサイトに収録しているスキルを、品質スコア（公開情報から自動で計算した点数）、スター数、更新日の順で機械的に並べています。対象は、ライセンスが MIT・Apache-2.0 などで、日本語の説明があるスキルです。同じリポジトリからは2件までにしています。",
   },
   {
     q: "品質スコアが高いスキルは、安全ですか？",
@@ -51,10 +51,10 @@ const FAQ: FaqItem[] = [
 export default async function Page() {
   const [stats, ranked, originals] = await Promise.all([
     getStats(),
-    getRankedSkills({ vendor: "claude", limit: LIMIT }),
+    getRankedSkills({ limit: LIMIT }),
     getOriginalSkills({ limit: 6 }),
   ]);
-  const claudeTotal = stats.byVendor.claude ?? 0;
+  const total = stats.totalSkills;
 
   return (
     <main className="max-w-4xl mx-auto py-10 px-6">
@@ -66,8 +66,8 @@ export default async function Page() {
       />
       <GuideHeader crumbs={CRUMBS} title={H1}>
         <p>
-          Claude 向けとして収録しているスキル
-          {claudeTotal > 0 ? `（${claudeTotal.toLocaleString()} 件）` : ""}
+          このサイトに収録しているスキル
+          {total > 0 ? `（${total.toLocaleString()} 件）` : ""}
           から、品質スコアの高い順に {ranked.skills.length} 件を並べました。数値で機械的に並べた一覧で、中身を動かして確かめた評価ではありません。入れる前に、各スキルのページで説明とライセンスを確認してください。
         </p>
       </GuideHeader>
@@ -77,7 +77,7 @@ export default async function Page() {
         <div className="mt-6">
           <SelectionCriteria
             conditions={[
-              "対応AIが「Anthropic Claude」として収録されているスキルが対象。",
+              "Agent Skills は共通の形式なので、ツール別には分けず、このサイトに収録している全スキルが対象。",
             ]}
             candidates={ranked.candidates}
             shown={ranked.skills.length}
@@ -85,8 +85,8 @@ export default async function Page() {
           />
         </div>
         <p className="mt-4 text-sm">
-          <Link href="/directory?vendor=claude" className="text-blue-700 underline">
-            Claude 向けのスキルをすべて見る
+          <Link href="/directory" className="text-blue-700 underline">
+            スキルをすべて見る
           </Link>
         </p>
       </GuideSection>

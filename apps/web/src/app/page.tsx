@@ -13,7 +13,6 @@ import {
   getAlselEcSkills,
   getNewSkills,
   getTopicCounts,
-  VENDOR_LABELS,
 } from "@/lib/meilisearch";
 import {
   ALSEL_EC_CATEGORIES,
@@ -42,7 +41,7 @@ const TOOL_GUIDES = [
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
   const countText = skillCountText(stats.totalSkills);
-  const description = `Agent Skills（Claude Skills・Claude Code Skills・Codex Skills など）${countText}を、日本語で検索できる一覧サイト。用途・カテゴリ・対応AIから探せて、日本語の説明と入れ方を確認できます。`;
+  const description = `Agent Skills（Claude Skills・Claude Code Skills・Codex Skills など）${countText}を、日本語で検索できる一覧サイト。用途・カテゴリから探せて、日本語の説明と入れ方を確認できます。`;
   return {
     // トップは title.template を適用させないため absolute を使う
     title: { absolute: SITE_DEFAULT_TITLE },
@@ -149,7 +148,7 @@ export default async function HomePage() {
     },
     {
       q: "このサイトでは何ができますか？",
-      a: `公開されている Agent Skills ${countText}を、日本語で検索できます。それぞれのスキルに日本語の説明を付けていて、用途・カテゴリ・対応AIから絞り込めます。ライセンスが MIT・Apache-2.0 などのスキルは、本文の日本語訳をこのサイトで読めて、ダウンロードもできます。`,
+      a: `公開されている Agent Skills ${countText}を、日本語で検索できます。それぞれのスキルに日本語の説明を付けていて、用途・カテゴリから絞り込めます。ライセンスが MIT・Apache-2.0 などのスキルは、本文の日本語訳をこのサイトで読めて、ダウンロードもできます。`,
     },
     {
       q: "スキルはどうやって入れますか？",
@@ -190,7 +189,7 @@ export default async function HomePage() {
           <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
             Claude・Claude Code・Codex などで使えるスキル{" "}
             <strong className="text-slate-900">{countText}</strong>
-            を収録。日本語の説明つきで、用途・カテゴリ・対応AIから探せます。
+            を収録。日本語の説明つきで、用途・カテゴリから探せます。
           </p>
           <SearchBar />
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
@@ -313,7 +312,7 @@ export default async function HomePage() {
         <div className="mx-auto max-w-6xl">
           <SectionHead
             title="使っているAIツールから探す"
-            lead="ツールごとの置き場所・使い方と、そのツール向けのスキルの一覧です。"
+            lead="ツールごとの置き場所・使い方の解説です。"
             href="/guide"
             linkLabel="ガイドをすべて見る"
           />
@@ -329,26 +328,8 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-slate-500">対応AIで絞り込む:</span>
-            {["claude", "openai", "gemini", "opencode", "generic"]
-              .sort((a, b) => (stats.byVendor[b] ?? 0) - (stats.byVendor[a] ?? 0))
-              .map((v) => (
-                <Link
-                  key={v}
-                  href={`/search?vendor=${v}`}
-                  rel="nofollow"
-                  className="rounded-full border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:border-blue-400 hover:text-blue-700"
-                >
-                  {VENDOR_LABELS[v] ?? v}
-                  <span className="ml-1 text-xs text-slate-500">
-                    {(stats.byVendor[v] ?? 0).toLocaleString()}
-                  </span>
-                </Link>
-              ))}
-          </div>
-          <p className="mt-2 text-xs text-slate-500">
-            ※「汎用」は、対応エージェントが SKILL.md 内で明示されていない、または複数エージェントで利用できるスキルです。
+          <p className="mt-4 text-xs leading-relaxed text-slate-500">
+            ※ Agent Skills は共通の形式なので、同じスキルを、対応するどのツールでも読み込めます。このサイトでは、AI ツール（Claude・Codex など）ごとの区分は付けていません。
           </p>
         </div>
       </section>

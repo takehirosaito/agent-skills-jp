@@ -784,4 +784,29 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 
 ### 残っているもの
 - GitHub の Secrets（3 つ）は、依頼者が入れる。入るまで定期実行は最初の確認で止まる。入ったら、手動の `check`（見積もりだけ）で GitHub 上の動きを 1 回確かめる。
-- スキルごとの「対応AI: Anthropic Claude」の表示（置き場所から機械的に付けたもの。8,717 件）を、事実どおりの書き方に直すかどうかは、依頼者の返事待ち。
+- スキルごとの「対応AI」の表示は、下の「「対応AI」の表示の直し」で対応。
+
+## 「対応AI」の表示の直し（2026-12-10）
+依頼者の OK を受けて、作業ブランチ `fix/vendor-label` で実施。main へのマージは OK 待ち。
+
+### 分かったこと
+- スキルごとの「対応AI: Anthropic Claude」などは、動作を確かめた結果ではなく、置き場所・リポジトリの持ち主・リポジトリ名から機械的に付けた区分だった。Agent Skills は共通の形式（agentskills.io）で、対応するツールならどれでも読み込める。
+- 本番の索引で「claude」が付いている ALSEL 以外のスキルのうち 6,400 件あまりは、いまの判定規則に当てはめると何のツール向けとも言えない（例: `skills/名前/SKILL.md` に置かれただけのもの）。なぜ付いたのかは、リポジトリの記録からは分からなかった。
+- 判定規則は `.agents/skills/` を「OpenAI」としていたが、agentskills.io の説明では、ここは複数のツールが共通で読む置き場所（2026-12-10 に確認）。
+
+### 決めたこと（依頼者と相談して）
+- 最初は「想定ツール: Claude 向け」のように言い換える案で作ったが、「共通の形式なのに ◯◯向け と出す意味があるのか」という指摘を受け、**区分の表示そのものをやめた**。
+- 代わりに、確かに言えることだけを出す: ツールを作っている会社自身の GitHub アカウントが公開しているリポジトリのスキルに「Anthropic 公式」「OpenAI 公式」「Google 公式」の札を付ける。判定はリポジトリの持ち主だけ（`apps/web/src/lib/official.ts`）。
+  - Anthropic: `anthropics`・`anthropic-experimental` / OpenAI: `openai` / Google: `google`・`google-gemini`・`google-deepmind`・`googleapis`・`google-labs-code`
+- 本番データの `vendor` は書き換えない（画面に出さなくなったので、付け直しは不要）。`/api/search` の `vendor` の引数と返り値は、外から使われているのでそのまま残した。
+
+### 直したこと
+- スキルページ・一覧のカード・まとめページの一覧: 区分の札を外し、当てはまるものに「◯◯ 公式」の札を出す。
+- 検索ページ・一覧ページ: 「対応AI」の絞り込みを外した（`?vendor=` は無視する）。トップページの「対応AIで絞り込む」の並びも外し、共通の形式である旨の一文にした。
+- スキルページの meta description の先頭: 「◯◯ 対応のAgent Skill。」→ 公式のものは「◯◯ 公式リポジトリの Agent Skill。」、それ以外は「Agent Skills 形式のスキル。」。
+- 解説ページ:
+  - Claude Skills おすすめ・Claude Skills の使い方・Claude Code Skills: 「Claude 向け」で絞るのをやめ、収録している全スキル（Claude Code は開発系のカテゴリ）から選ぶ。
+  - Codex Skills: OpenAI 公式リポジトリのスキルを載せる。Gemini CLI: Google 公式リポジトリのスキルを載せる。どちらも「ここに無いスキルも読み込める（動作は確かめていない）」と書いた。公式のリポジトリは数が少ないので、同じリポジトリ 2 件までの上限は掛けていない。
+- サイトの説明文（layout・llms.txt・トップの FAQ など）から「◯◯に対応するスキル」「対応AIから探せる」を外した。
+- 公開記念レポート（/reports/launch）から、区分別の件数の欄を外した。
+- パイプライン: 判定規則から `.agents/skills/` → OpenAI を外した（`02_parse.py`・`01_collect_skills.py`）。テスト `test_vendor.py` を足した。
