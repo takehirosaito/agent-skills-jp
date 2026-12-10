@@ -1,0 +1,127 @@
+name: refresh skills (weekly)
+
+# 毎週、スキルのデータを取り直す。
+#   1. スター数・更新日・品質スコアの取り直し（無料）
+#   2. 新しいスキルの追加（分類・翻訳に費用がかかる。件数か費用の見積もりが上限を超えたら、何もせずに止まる）
+#   3. skills-index.json の作り直し（変わっていれば main にコミットする。月曜の npm 公開がこれを拾う）
+# 手動（Actions の画面 → Run workflow）でも動かせる。mode で動かす範囲を選ぶ。
+#
+# 必要な Secrets（Settings → Secrets and variables → Actions）:
+#   PROD_MEILI_HOST / PROD_MEILI_MASTER_KEY … 本番の Meilisearch
+#   ANTHROPIC_API_KEY … 分類・翻訳（mode が stats のときは使わない）
+# 上限を変えるときは、Variables に WEEKLY_MAX_SKILLS（既定 1000）/ WEEKLY_MAX_USD（既定 3）を入れる。
+
+on:
+  schedule:
+    # 土曜 18:23 UTC = 日曜 03:23 JST。月曜 09:17 JST の npm 公開より前に終わらせる
+    - cron: "23 18 * * 6"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "all = 全部 / stats = 数値の取り直しだけ / check = 新しいスキルの件数と費用の見積もりだけ（本番は変えない）"
+        required: true
+        default: "check"
+        type: choice
+        options:
+          - check
+          - stats
+          - all
+
+concurrency:
+  group: refresh-skills
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    # 一括処理（Batch API）の待ち時間を見込む
+    timeout-minutes: 330
+    permissions:
+      contents: write
+    env:
+      MODE: ${{ github.event.inputs.mode || 'all' }}
+      PROD_MEILI_HOST: ${{ secrets.PROD_MEILI_HOST }}
+      PROD_MEILI_MASTER_KEY: ${{ secrets.PROD_MEILI_MASTER_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GITHUB_TOKEN: ${{ github.token }}
+      WEEKLY_MAX_SKILLS: ${{ vars.WEEKLY_MAX_SKILLS || '1000' }}
+      WEEKLY_MAX_USD: ${{ vars.WEEKLY_MAX_USD || '3' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Check secrets
+        run: |
+          test -n "$PROD_MEILI_HOST" || { echo "PROD_MEILI_HOST が入っていない"; exit 1; }
+          test -n "$PROD_MEILI_MASTER_KEY" || { echo "PROD_MEILI_MASTER_KEY が入っていない"; exit 1; }
+          if [ "$MODE" = "all" ]; then
+            test -n "$ANTHROPIC_API_KEY" || { echo "ANTHROPIC_API_KEY が入っていない"; exit 1; }
+          fi
+
+      - name: Refresh stars, dates and scores
+        if: env.MODE != 'check'
+        run: |
+          python scripts/refresh/refresh_stats.py plan --dir data/refresh/run
+          python scripts/refresh/refresh_stats.py apply --dir data/refresh/run
+
+      - name: Add new skills
+        id: new
+        if: env.MODE != 'stats'
+        # 上限を超えて止まったとき（終了コード 3）も、後ろの手順は続ける。最後にまとめて失敗にする
+        continue-on-error: true
+        run: |
+          if [ "$MODE" = "check" ]; then
+            python scripts/refresh/weekly_new_skills.py --dir data/recollect/run --check
+          else
+            python scripts/refresh/weekly_new_skills.py --dir data/recollect/run
+          fi
+
+      - name: Rebuild skills-index.json
+        if: env.MODE != 'check'
+        run: |
+          git show HEAD:skills-index.json > /tmp/index-before.json
+          python packages/pipeline/11_publish_index.py
+          # 作った時刻（generated_at）だけの違いならコミットしない
+          if python -c "import json,sys; a=json.load(open('/tmp/index-before.json')); b=json.load(open('skills-index.json')); sys.exit(0 if a['skills']==b['skills'] else 1)"; then
+            echo "skills-index.json の中身は変わっていない"
+            git checkout -- skills-index.json
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add skills-index.json
+            git commit -m "data: skills-index.json を作り直し（定期更新）"
+            git push origin HEAD:main
+          fi
+
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: refresh-reports
+          retention-days: 30
+          if-no-files-found: ignore
+          # 書き換える前の値（before.jsonl）と、入れた ID の一覧を残す。取り消しに使う
+          path: |
+            data/refresh/run/report.json
+            data/refresh/run/summary.md
+            data/refresh/run/before.jsonl
+            data/refresh/run/unresolved.jsonl
+            data/recollect/run/report.json
+            data/recollect/run/weekly_summary.md
+            data/recollect/run/runs/weekly/report.json
+            data/recollect/run/runs/weekly/held.jsonl
+            data/recollect/run/runs/weekly/dropped.jsonl
+            data/recollect/run/runs/weekly/applied_ids.txt
+
+      - name: Fail if the new-skills step stopped
+        if: steps.new.outcome == 'failure'
+        run: |
+          echo "新しいスキルの追加が止まった（上限を超えた、または途中で失敗した）。上のまとめを見る"
+          exit 1

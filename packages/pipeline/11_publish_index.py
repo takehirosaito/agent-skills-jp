@@ -89,7 +89,8 @@ def main():
             "repo": h.get("repo_url") or "",
             "raw": h.get("raw_url") or "",
         })
-    items.sort(key=lambda x: (not x["alsel"], -x["quality"]))
+    # 同じ点数のものは slug の順にする（作り直すたびに並びが変わらないように）
+    items.sort(key=lambda x: (not x["alsel"], -x["quality"], x["slug"]))
 
     payload = {
         "version": 1,

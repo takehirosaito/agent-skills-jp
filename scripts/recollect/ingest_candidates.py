@@ -36,7 +36,7 @@ import anthropic  # noqa: E402
 import prod_meili as pm  # noqa: E402
 import translate_chunks as tr  # noqa: E402
 import translation_check as tc  # noqa: E402
-from config import is_excluded_repo, is_excluded_skill  # noqa: E402
+from config import is_excluded_repo, is_excluded_skill, is_held_kind  # noqa: E402
 
 m2 = importlib.import_module("02_parse")
 m4 = importlib.import_module("04_score")
@@ -77,6 +77,10 @@ CLASSIFY_SYSTEM = f"""あなたは Agent Skills（AI エージェント用スキ
 """
 
 
+# 一覧に無いカテゴリ名（"cloud"・"marketing" など）を作って答えることがある。頼み直すときは、使える名前を並べて渡す
+RETRY_CLASSIFY_NOTE = ("注意: category には、次のどれかをそのまま書いてください。これ以外の語は使えません: "
+                       + ", ".join(sorted(m5.CATEGORY_KEYS)) + "。どれにも当てはまらないときは misc です。\n\n")
+
 RETRY_DESC_NOTE = ("注意: 訳文には、中国語だけで使う漢字（簡体字・繁体字）や原文の言語の単語を残さず、"
                    "日本語の漢字か言い換えにしてください。長さは 400 字以内にしてください。\n\n")
 
@@ -115,6 +119,11 @@ def cmd_prepare(args, work: Path, run: Path) -> None:
     cands = [c for c in cands if (c.get("stars") or 0) >= args.min_stars
              and not is_excluded_repo(c["repo_name"]) and not is_excluded_skill(c["repo_name"], c["repo_path"])]
     log(f"スター {args.min_stars} 以上の候補: {len(cands)}")
+    # 載せないと決めた種類（動画・音楽のダウンローダー）に当たるものは取り込まず、一覧に残して人が見る
+    held = [c for c in cands if is_held_kind(c["name"], c["repo_path"], c["repo_name"])]
+    cands = [c for c in cands if not is_held_kind(c["name"], c["repo_path"], c["repo_name"])]
+    if held:
+        log(f"載せない種類に当たるので取り込まない: {len(held)} 件（held.jsonl）")
 
     # ほかの run で扱ったもの・本番にもうあるものは外す
     skip_ids: set[str] = set()
@@ -177,6 +186,7 @@ def cmd_prepare(args, work: Path, run: Path) -> None:
             d["is_template"] = True
     run.mkdir(parents=True, exist_ok=True)
     write_jsonl(run / "docs.jsonl", docs)
+    write_jsonl(run / "held.jsonl", [{k: h[k] for k in ("name", "repo_name", "repo_path", "description")} for h in held])
     body = [d for d in docs if wants_body(d)]
     log(f"下書き: {len(docs)} 件 | 写しとして非表示: {dup} | ひな形の説明文: {sum(bool(d.get('is_template')) for d in docs)}"
         f" | 本文を訳す: {len(body)} 件（{sum(d['content_length'] for d in body):,} 字）| 日本語が原文: {sum(d['language_original'] == 'ja' for d in docs)}")
@@ -259,7 +269,8 @@ def fetch_results(client, run: Path, wait: bool) -> dict[str, dict] | None:
     return out
 
 
-def parse_classify(text: str) -> dict | None:
+def parse_classify(text: str, fallback: bool = False) -> dict | None:
+    """fallback=True のときは、一覧に無いカテゴリ名を misc（その他）として受ける。社内向け・題材外の判定はそのまま使う"""
     m = re.search(r"\{[^{}]*\}", text or "", re.S)
     if not m:
         return None
@@ -268,7 +279,9 @@ def parse_classify(text: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     if o.get("category") not in m5.CATEGORY_KEYS:
-        return None
+        if not fallback or not isinstance(o.get("category"), str):
+            return None
+        o["category"], o["confidence"] = "misc", 0.0
     try:
         conf = float(o.get("confidence", 0.5))
     except (TypeError, ValueError):
@@ -380,8 +393,12 @@ def cmd_collect(args, work: Path, run: Path) -> None:
             counts["分類の頼み直し"] += 1
             user = (f"スキル名: {d['name']}\nリポジトリ: {d['repo_name']}\nファイル: {d['repo_path']}\n\n"
                     f"description:\n{d['description_original'][:1500]}")
-            small[f"c_{d['id']}"] = ask(CLASSIFY_SYSTEM, user, 150)
+            small[f"c_{d['id']}"] = ask(CLASSIFY_SYSTEM, RETRY_CLASSIFY_NOTE + user, 150)
             cl = parse_classify(small[f"c_{d['id']}"])
+        if cl is None:
+            # 頼み直しても一覧に無い名前を答えたものは、落とさずに「その他」に入れる
+            cl = parse_classify(small.get(f"c_{d['id']}"), fallback=True)
+            counts["分類を「その他」にした"] = counts.get("分類を「その他」にした", 0) + bool(cl)
         if cl is None:
             dropped.append({"id": d["id"], "slug": d["slug"], "reason": "分類できない"})
             continue

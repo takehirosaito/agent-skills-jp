@@ -39,11 +39,19 @@ def req(method: str, path: str, body=None, timeout: int = 120):
         f"{HOST}{path}", data=data, method=method,
         headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"},
     )
-    try:
-        raw = urllib.request.urlopen(r, timeout=timeout).read()
-    except urllib.error.HTTPError as e:
-        # 本文にキーは含まれないが、念のためホスト名は出さない
-        raise RuntimeError(f"Meilisearch HTTP {e.code}: {e.read().decode(errors='replace')[:500]}") from None
+    # つながらない・途中で切れたときは、間を空けて 4 回までやり直す。
+    # 文書の追加・部分更新・削除は、同じ依頼を 2 回送っても結果が変わらないので、やり直してよい
+    for attempt in range(5):
+        try:
+            raw = urllib.request.urlopen(r, timeout=timeout).read()
+            break
+        except urllib.error.HTTPError as e:
+            # 本文にキーは含まれないが、念のためホスト名は出さない
+            raise RuntimeError(f"Meilisearch HTTP {e.code}: {e.read().decode(errors='replace')[:500]}") from None
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt == 4:
+                raise RuntimeError(f"Meilisearch につながらない: {type(e).__name__}") from None
+            time.sleep(5 * (attempt + 1))
     return json.loads(raw) if raw else {}
 
 

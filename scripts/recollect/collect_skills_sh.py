@@ -12,6 +12,7 @@
 使い方（リポジトリのルートで）:
   .venv/bin/python scripts/recollect/collect_skills_sh.py            # その日のフォルダに作る
   .venv/bin/python scripts/recollect/collect_skills_sh.py --dir data/recollect/20261209
+  .venv/bin/python scripts/recollect/collect_skills_sh.py --min-stars 100   # スター 100 未満のリポジトリは中を探さない（定期更新用）
 
 途中で止めても、同じフォルダでやり直せば続きから進む。
 GitHub の認証は GITHUB_TOKEN（無効なら gh コマンドのログイン）を使う。
@@ -23,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -61,22 +63,26 @@ def log(*a):
 
 # ---------- GitHub ----------
 _TOKEN = None
+_TOKEN_LOCK = threading.Lock()
 
 
 def github_token() -> str:
     global _TOKEN
-    if _TOKEN is None:
-        tok = os.environ.get("GITHUB_TOKEN", "")
-        if tok and _gh_status(tok) == 200:
-            _TOKEN = tok
-        else:
-            if tok:
-                log("GITHUB_TOKEN は無効（期限切れ？）。gh コマンドのログインを使う")
-            # 環境変数に無効なトークンが残っていると gh もそれを返すので、外して聞く
-            env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
-            _TOKEN = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=True, env=env).stdout.strip()
-            if _gh_status(_TOKEN) != 200:
-                raise SystemExit("GitHub の認証が通らない。GITHUB_TOKEN を入れ直すか、gh auth login をやり直す")
+    if _TOKEN is not None:
+        return _TOKEN
+    with _TOKEN_LOCK:  # 同時に何本も確かめに行かないようにする
+        if _TOKEN is None:
+            tok = os.environ.get("GITHUB_TOKEN", "")
+            if tok and _gh_status(tok) == 200:
+                _TOKEN = tok
+            else:
+                if tok:
+                    log("GITHUB_TOKEN は無効（期限切れ？）。gh コマンドのログインを使う")
+                # 環境変数に無効なトークンが残っていると gh もそれを返すので、外して聞く
+                env = {k: v for k, v in os.environ.items() if k not in ("GITHUB_TOKEN", "GH_TOKEN")}
+                _TOKEN = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=True, env=env).stdout.strip()
+                if _gh_status(_TOKEN) != 200:
+                    raise SystemExit("GitHub の認証が通らない。GITHUB_TOKEN を入れ直すか、gh auth login をやり直す")
     return _TOKEN
 
 
@@ -292,6 +298,9 @@ def parse_frontmatter(content: str) -> dict | None:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=str(ROOT / "data" / "recollect" / time.strftime("%Y%m%d")))
+    ap.add_argument("--min-stars", type=int, default=0, help="スター数がこれより少ないリポジトリは、中を探さない")
+    ap.add_argument("--max-scan", type=int, default=0,
+                    help="フォルダ名で見つからないスキルを frontmatter の name で探すとき、残りのファイルがこの数を超えるリポジトリは省く（0 = 省かない）")
     args = ap.parse_args()
     work = Path(args.dir)
     work.mkdir(parents=True, exist_ok=True)
@@ -339,18 +348,42 @@ def main():
     report["リポジトリが無くなっていた・非公開"] = gone
     by_id = {r["id"]: r for r in repos.values() if not r.get("missing")}
 
-    trees = fetch_trees(work, [by_id[i] for i in wanted])
+    # ファイル一覧と本文を取るのは、まだ本番に無いスキルが 1 つでもあるリポジトリだけ（全部そろっていれば探すものが無い）
+    search = {i for i, lst in wanted.items()
+              if (by_id[i].get("stars") or 0) >= args.min_stars and any((i, slug_key(s)) not in have_key for _, s in lst)}
+    trees = fetch_trees(work, [by_id[i] for i in wanted if i in search])
     report["対象リポジトリ"] = len(wanted)
+    report["うち中を探したリポジトリ"] = len(search)
     report["シンボリックリンクの SKILL.md（使わない）"] = sum(t.get("symlinks", 0) for i, t in trees.items() if i in wanted)
 
-    # sitemap に載っているリポジトリの SKILL.md を全部取り、frontmatter の name でも突き合わせる
-    targets = []
+    # 本文を取るファイルを決める。
+    #   1) フォルダ名が、まだ本番に無いスキルの名前と合うもの
+    #   2) それで見つからないスキルが残るリポジトリは、残りのファイルも取って frontmatter の name で突き合わせる
+    #      （--max-scan を付けたときは、残りがその数以下のリポジトリだけ）
+    def dir_key(r: dict, p: str) -> str:
+        parts = p.split("/")
+        return slug_key(parts[-2]) if len(parts) >= 2 else slug_key(r["full_name"].split("/")[1])
+
+    have_by_repo: dict = {}
+    for j, k in have_key:
+        have_by_repo.setdefault(j, set()).add(k)
+    targets, skipped_scan = [], 0
     for i in wanted:
+        if i not in search:
+            continue
         r = by_id[i]
-        for p in trees.get(i, {}).get("skills", []):
-            if (i, p.lower()) in have_path or is_excluded_skill(r["full_name"], p):
-                continue
-            targets.append((r, p))
+        missing = {slug_key(s) for _, s in wanted[i]} - have_by_repo.get(i, set())
+        paths = [p for p in trees.get(i, {}).get("skills", [])
+                 if (i, p.lower()) not in have_path and not is_excluded_skill(r["full_name"], p)]
+        by_dir = [p for p in paths if dir_key(r, p) in missing]
+        rest = [p for p in paths if dir_key(r, p) not in missing]
+        targets += [(r, p) for p in by_dir]
+        if missing - {dir_key(r, p) for p in by_dir} and rest:
+            if args.max_scan and len(rest) > args.max_scan:
+                skipped_scan += 1
+            else:
+                targets += [(r, p) for p in rest]
+    report["ファイルが多く、名前での突き合わせを省いたリポジトリ"] = skipped_scan
     report["本番に無いパスの SKILL.md"] = len(targets)
     log(f"本文を取る: {len(targets)} 件")
     contents = fetch_contents(work, targets)
@@ -382,13 +415,16 @@ def main():
     report.update(stats)
 
     out, seen_hash, seen_file = [], set(), set()
-    c = {"本番にもうある": 0, "SKILL.md が見つからない": 0, "本文が本番と同じ": 0, "候補どうしで本文が同じ": 0, "同じファイル": 0}
+    c = {"本番にもうある": 0, "スターが足りず探していない": 0, "SKILL.md が見つからない": 0, "本文が本番と同じ": 0, "候補どうしで本文が同じ": 0, "同じファイル": 0}
     for i, lst in wanted.items():
         r = by_id[i]
         for rank, slug in lst:
             k = slug_key(slug)
             if (i, k) in have_key:
                 c["本番にもうある"] += 1
+                continue
+            if i not in search:
+                c["スターが足りず探していない"] += 1
                 continue
             cands = files.get(i, {}).get(k)
             if not cands:
