@@ -77,6 +77,10 @@ CLASSIFY_SYSTEM = f"""あなたは Agent Skills（AI エージェント用スキ
 """
 
 
+# 一覧に無いカテゴリ名（"cloud"・"marketing" など）を作って答えることがある。頼み直すときは、使える名前を並べて渡す
+RETRY_CLASSIFY_NOTE = ("注意: category には、次のどれかをそのまま書いてください。これ以外の語は使えません: "
+                       + ", ".join(sorted(m5.CATEGORY_KEYS)) + "。どれにも当てはまらないときは misc です。\n\n")
+
 RETRY_DESC_NOTE = ("注意: 訳文には、中国語だけで使う漢字（簡体字・繁体字）や原文の言語の単語を残さず、"
                    "日本語の漢字か言い換えにしてください。長さは 400 字以内にしてください。\n\n")
 
@@ -265,7 +269,8 @@ def fetch_results(client, run: Path, wait: bool) -> dict[str, dict] | None:
     return out
 
 
-def parse_classify(text: str) -> dict | None:
+def parse_classify(text: str, fallback: bool = False) -> dict | None:
+    """fallback=True のときは、一覧に無いカテゴリ名を misc（その他）として受ける。社内向け・題材外の判定はそのまま使う"""
     m = re.search(r"\{[^{}]*\}", text or "", re.S)
     if not m:
         return None
@@ -274,7 +279,9 @@ def parse_classify(text: str) -> dict | None:
     except json.JSONDecodeError:
         return None
     if o.get("category") not in m5.CATEGORY_KEYS:
-        return None
+        if not fallback or not isinstance(o.get("category"), str):
+            return None
+        o["category"], o["confidence"] = "misc", 0.0
     try:
         conf = float(o.get("confidence", 0.5))
     except (TypeError, ValueError):
@@ -386,8 +393,12 @@ def cmd_collect(args, work: Path, run: Path) -> None:
             counts["分類の頼み直し"] += 1
             user = (f"スキル名: {d['name']}\nリポジトリ: {d['repo_name']}\nファイル: {d['repo_path']}\n\n"
                     f"description:\n{d['description_original'][:1500]}")
-            small[f"c_{d['id']}"] = ask(CLASSIFY_SYSTEM, user, 150)
+            small[f"c_{d['id']}"] = ask(CLASSIFY_SYSTEM, RETRY_CLASSIFY_NOTE + user, 150)
             cl = parse_classify(small[f"c_{d['id']}"])
+        if cl is None:
+            # 頼み直しても一覧に無い名前を答えたものは、落とさずに「その他」に入れる
+            cl = parse_classify(small.get(f"c_{d['id']}"), fallback=True)
+            counts["分類を「その他」にした"] = counts.get("分類を「その他」にした", 0) + bool(cl)
         if cl is None:
             dropped.append({"id": d["id"], "slug": d["slug"], "reason": "分類できない"})
             continue
