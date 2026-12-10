@@ -1,10 +1,11 @@
-// 日本語の語での検索結果を、こちらで確かめて並べ直す。
+// 検索結果を、こちらで確かめて並べ直す。
 //
 // 検索エンジン（Meilisearch）の結果をそのまま出すと、関係のないスキルが混ざる。
-// - 「1 文字違い」も当てる設定が漢字 2 文字の語にも効き、「経理」で「経済」に当たる。
+// - 「1〜2 文字違い」も当てる設定が効きすぎる。漢字 2 文字の「経理」で「経済」に、
+//   「makeshop」で「meshopt」に当たる。
 // - カタカナの語が途中で切られ、「インスタ」で「プラグイン」に当たる。
 // - ALSEL 独自スキルの説明文の末尾にある案内書き（「※楽天の商品名SEOは別スキル `rakuten-seo`」）に当たり、
-//   「楽天seo」で futureshop や MakeShop のスキルが出る。
+//   「楽天seo」「makeshop」で、他のモール・カートのスキルが出る。
 // そこで、検索エンジンの結果を候補として受け取り、語が実際に入っているものだけを残して、
 // スキル名・題・説明文の冒頭に語があるものを上に並べる。
 
@@ -57,7 +58,7 @@ export function engineQuery(parts: string[]): string {
 /**
  * 語が文章のどこにあるか（無ければ -1）。text は fold 済みのもの。
  * - 英数字の語: 単語として入っているときだけ（"seo" は "geo-seo" の seo に当て、"seoul" には当てない。
- *   "lp" は "help" に当てない。"excel" は "excellence" に当てない）。複数形の s / es は許す。
+ *   "lp" は "help" に当てない。"excel" は "excellence" に当てない）。4 文字以上の語は、語尾の s / ed / ing / er を許す。
  * - カタカナの語: カタカナの並びの頭にあるか、3 文字以上の別の語の後ろに付いた形だけ
  *   （「ログ」は「ブログ」「カタログ」に当てず、「アクセスログ」には当てる）。
  * - それ以外: 文字の並びがそのまま入っていれば一致。
@@ -66,7 +67,7 @@ export function findPart(part: string, text: string): number {
   if (!part || !text) return -1;
   if (LATIN_ONLY.test(part)) {
     const escaped = part.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
-    const plural = part.length > 3 ? "(?:s|es)?" : "";
+    const plural = part.length > 3 ? "(?:s|es|ed|ing|er|ers)?" : "";
     return text.search(new RegExp(`(?<![a-z0-9])${escaped}${plural}(?![a-z0-9])`));
   }
   if (KATAKANA_ONLY.test(part)) {
@@ -91,7 +92,8 @@ export function ownDescription(description: string | null | undefined): string {
   const at = text.indexOf("※");
   if (at < 0) return text;
   const note = text.slice(at);
-  return note.includes("別スキル") || note.includes("`") ? text.slice(0, at) : text;
+  // 「別スキル `xxx`」のほか、「◯◯は別」「別カート」「対象外」という書き方もある
+  return /別|対象外|`/.test(note) ? text.slice(0, at) : text;
 }
 
 export type RankableSkill = {
@@ -99,9 +101,15 @@ export type RankableSkill = {
   slug?: string | null;
   title_ja?: string | null;
   description_ja?: string | null;
+  description_original?: string | null;
+  author?: string | null;
 };
 
-type Folded = { name: string; title: string; body: string };
+type Folded = { name: string; title: string; body: string; original: string; author: string };
+
+function bodyScore(at: number): number {
+  return at < 0 ? 0 : at < 40 ? 6 : at < 120 ? 4 : 2;
+}
 
 function partScore(part: string, skill: Folded, allowHalves = true): number {
   let best = 0;
@@ -111,8 +119,12 @@ function partScore(part: string, skill: Folded, allowHalves = true): number {
     const weight = i === 0 ? 1 : 0.85;
     if (findPart(variant, skill.name) >= 0) best = Math.max(best, 10 * weight);
     if (findPart(variant, skill.title) >= 0) best = Math.max(best, 8 * weight);
-    const at = findPart(variant, skill.body);
-    if (at >= 0) best = Math.max(best, (at < 40 ? 6 : at < 120 ? 4 : 2) * weight);
+    best = Math.max(best, bodyScore(findPart(variant, skill.body)) * weight);
+    // 英数字の語は、原文（英語の説明文）と作者名も見る。日本語の説明文では訳されて消えていることがある
+    if (LATIN_ONLY.test(variant)) {
+      best = Math.max(best, bodyScore(findPart(variant, skill.original)) * weight * 0.75);
+      if (findPart(variant, skill.author) >= 0) best = Math.max(best, 2 * weight);
+    }
   });
   // 漢字 4 文字の語（「画像生成」「売上分析」）は、2 文字ずつに分けて両方あれば、弱い一致として拾う
   if (best === 0 && allowHalves && FOUR_KANJI.test(part)) {
@@ -125,7 +137,7 @@ function partScore(part: string, skill: Folded, allowHalves = true): number {
 
 /**
  * 語の当たり具合の点数。分けた語のどれか 1 つでも入っていなければ 0（結果から外す）。
- * スキル名 > 題の一言説明 > 説明文の冒頭 > 説明文の後ろ、の順に高い。
+ * スキル名 > 題の一言説明 > 説明文の冒頭 > 説明文の後ろ > 作者名、の順に高い。
  */
 export function relevanceScore(parts: string[], skill: RankableSkill): number {
   if (parts.length === 0) return 0;
@@ -133,6 +145,8 @@ export function relevanceScore(parts: string[], skill: RankableSkill): number {
     name: fold(`${skill.name ?? ""} ${skill.slug ?? ""}`),
     title: fold(skill.title_ja),
     body: fold(ownDescription(skill.description_ja)),
+    original: fold(ownDescription(skill.description_original)),
+    author: fold(skill.author),
   };
   let total = 0;
   for (const part of parts) {

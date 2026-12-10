@@ -326,7 +326,7 @@ export default async function SearchPage({
 
           {result.capped && (
             <p className="mt-3 text-xs text-slate-500">
-              並べ替えは、関連度の高い上位 {SEARCH_SORT_CAP.toLocaleString()} 件の中で行っています。
+              語に当たるスキルが多いため、関連度の高い上位 {SEARCH_SORT_CAP.toLocaleString()} 件の中から表示しています。
             </p>
           )}
 

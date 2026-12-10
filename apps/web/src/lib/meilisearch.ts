@@ -416,7 +416,7 @@ export async function getCategories() {
 }
 
 // ---------------------------------------------------------------------------
-// 日本語の語での検索: 検索エンジンの結果を候補にして、こちらで確かめて並べ直す
+// 語での検索: 検索エンジンの結果を候補にして、こちらで確かめて並べ直す
 // （理由と決まりは searchRank.ts）
 // ---------------------------------------------------------------------------
 
@@ -441,6 +441,8 @@ const RANK_FIELDS = [
   "name",
   "title_ja",
   "description_ja",
+  "description_original",
+  "author",
   "category",
   "quality_score",
   "github_stars",
@@ -448,20 +450,23 @@ const RANK_FIELDS = [
 ];
 
 /**
- * 語にかな・漢字が入っているときの検索。関連度の高い順に並べた行を返す。
- * 語に日本語が無いときは null（検索エンジンの順をそのまま使う）。
+ * 語での検索。関連度の高い順に並べた行を返す。
+ * 語が無いとき、どの段でも 1 件も残らないときは null（検索エンジンの順をそのまま使う。
+ * 打ち間違いの「exel」で excel を出すのは、この最後の段）。
  */
-async function rankedJapaneseSearch(
+async function rankedSearch(
   q: string,
   filter: string[],
 ): Promise<{ rows: RankedRow[]; capped: boolean } | null> {
-  if (!queryLocales(q).locales) return null;
   const parts = splitQueryParts(q);
   if (parts.length === 0) return null;
   const base = {
     ...queryLocales(q),
     matchingStrategy: "all" as const,
     filter,
+    // こちらで確かめる欄だけを探させる。区分（vendor）やカテゴリの名前だけに当たったものが
+    // 候補の上限を埋めて、語を含むスキルが候補から漏れるのを防ぐ（「claude」で数千件が区分だけに当たる）
+    attributesToSearchOn: ["name", "description_ja", "description_original", "author"],
   };
   const engineQ = engineQuery(parts);
   const res = await index.search(engineQ, {
@@ -474,6 +479,8 @@ async function rankedJapaneseSearch(
     name?: string;
     title_ja?: string;
     description_ja?: string;
+    description_original?: string;
+    author?: string;
   };
   const candidates = res.hits as unknown as Candidate[];
   const rows: RankedRow[] = [];
@@ -500,7 +507,7 @@ async function rankedJapaneseSearch(
   if (rows.length > 0) return { rows, capped };
 
   // 語がそのまま入っているものが無い。送り仮名の違いなど、検索エンジンの区切り方でだけ当たるものを、
-  // 1 文字違いで当たったものを除いて、検索エンジンの順のまま出す。
+  // 1〜2 文字違いで当たったものを除いて、検索エンジンの順のまま出す。
   const loose = await index.search(engineQ, {
     ...base,
     limit: RANK_FALLBACK_LIMIT,
@@ -510,19 +517,17 @@ async function rankedJapaneseSearch(
   type Loose = Omit<RankedRow, "score"> & {
     _rankingScoreDetails?: { typo?: { typoCount?: number } };
   };
-  return {
-    rows: (loose.hits as unknown as Loose[])
-      .filter((h) => (h._rankingScoreDetails?.typo?.typoCount ?? 0) === 0)
-      .map((h) => ({
-        id: h.id,
-        category: h.category,
-        quality_score: h.quality_score,
-        github_stars: h.github_stars,
-        last_updated: h.last_updated,
-        score: 0,
-      })),
-    capped: false,
-  };
+  const exact = (loose.hits as unknown as Loose[])
+    .filter((h) => (h._rankingScoreDetails?.typo?.typoCount ?? 0) === 0)
+    .map((h) => ({
+      id: h.id,
+      category: h.category,
+      quality_score: h.quality_score,
+      github_stars: h.github_stars,
+      last_updated: h.last_updated,
+      score: 0,
+    }));
+  return exact.length > 0 ? { rows: exact, capped: false } : null;
 }
 
 /** id の並びのとおりに、カード用の項目を取る */
@@ -551,7 +556,7 @@ export async function searchSkills(
   if (opts.category) filters.push(`category = "${opts.category}"`);
   const q = normalizeQuery(query);
   try {
-    const ranked = await rankedJapaneseSearch(q, filters);
+    const ranked = await rankedSearch(q, filters);
     if (ranked) {
       const offset = opts.offset ?? 0;
       const ids = ranked.rows.slice(offset, offset + (opts.limit ?? 30)).map((r) => r.id);
@@ -1196,7 +1201,7 @@ export async function searchSkillsAdvanced(
   };
 
   try {
-    const ranked = await rankedJapaneseSearch(q, searchFilterList(opts, "category"));
+    const ranked = await rankedSearch(q, searchFilterList(opts, "category"));
     if (ranked) {
       // カテゴリの件数は、カテゴリ自身の絞り込みを掛ける前の行から数える
       const category: Record<string, number> = {};
