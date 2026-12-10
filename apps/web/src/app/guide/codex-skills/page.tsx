@@ -8,9 +8,8 @@ import {
   OtherGuides,
   Prose,
   RankedSkillList,
-  SelectionCriteria,
 } from "@/components/guide/GuideParts";
-import { getOfficialSkills, getStats } from "@/lib/meilisearch";
+import { getOfficialSkills } from "@/lib/meilisearch";
 import {
   DOCS_CHECKED_LABEL,
   breadcrumbJsonLd,
@@ -29,7 +28,8 @@ const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
 ];
-const LIMIT = 15;
+// OpenAI の公式リポジトリのスキルは数が少ないので、条件に合うものを全部載せる
+const LIMIT = 60;
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
 
@@ -49,10 +49,7 @@ const FAQ: FaqItem[] = [
 ];
 
 export default async function Page() {
-  const [stats, ranked] = await Promise.all([
-    getStats(),
-    getOfficialSkills({ official: "openai", limit: LIMIT }),
-  ]);
+  const ranked = await getOfficialSkills({ official: "openai", limit: LIMIT, anyLicense: true });
   const listName = "OpenAI 公式リポジトリのスキル（品質スコア順）";
 
   return (
@@ -146,21 +143,11 @@ export default async function Page() {
         <OfficialSources keys={["codex", "spec"]} />
       </GuideSection>
 
-      <GuideSection id="ranking" title={`OpenAI 公式リポジトリのスキル 品質スコア順の ${ranked.skills.length} 件`}>
+      <GuideSection id="ranking" title={`OpenAI 公式リポジトリのスキル ${ranked.skills.length} 件`}>
+        <p className="text-slate-700 mb-4">
+          OpenAI 自身の GitHub アカウント（openai）が公開しているリポジトリのスキルのうち、このサイトに収録していて日本語の説明があるものを、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが「未確認」のものは、このサイトでは本文を載せていません。原本のリポジトリで確認してください。Agent Skills は共通の形式なので、ここに無いスキルも Codex で読み込めます（このサイトでは動作を確かめていません）。
+        </p>
         <RankedSkillList skills={ranked.skills} />
-        <div className="mt-6">
-          <SelectionCriteria
-            conditions={[
-              "OpenAI 自身の GitHub アカウント（openai）が公開しているリポジトリのスキルが対象。",
-              "Agent Skills は共通の形式なので、ここに無いスキルも Codex で読み込めます（このサイトでは動作を確かめていません）。",
-              "公式のリポジトリは数が少ないため、同じリポジトリからの件数は絞っていません。",
-            ]}
-            perRepo={null}
-            candidates={ranked.candidates}
-            shown={ranked.skills.length}
-            dataDate={stats.lastUpdated}
-          />
-        </div>
         <p className="mt-4 text-sm">
           <Link href="/directory" className="text-blue-700 underline">
             スキルをすべて見る

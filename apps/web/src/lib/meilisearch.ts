@@ -752,14 +752,19 @@ async function getGuideCandidates(): Promise<Skill[]> {
 /**
  * ツールを作っている会社自身のリポジトリのスキル（品質スコア順）。
  * 条件はまとめページの候補と同じ（寛容ライセンス・日本語の説明あり・検索エンジン向けに公開）。
+ * anyLicense のときは、ライセンスを確認できていないものも入れる
+ * （OpenAI の公式リポジトリは、このサイトでライセンスを確認できていないものがほとんどのため）。
  * 同じリポジトリからの件数は絞らない（公式のリポジトリは数が少ないため）。
  */
 export async function getOfficialSkills(opts: {
   official: OfficialKey;
   limit: number;
+  anyLicense?: boolean;
 }): Promise<RankedResult> {
   try {
-    const all = await getGuideCandidates();
+    const all = opts.anyLicense
+      ? (await getAllVisible()).filter((s) => !s.is_original && hasJapaneseDescription(s))
+      : await getGuideCandidates();
     const matched = all.filter((s) => officialOf(s.repo_name) === opts.official);
     matched.sort(compareGuide);
     return { skills: matched.slice(0, opts.limit), candidates: matched.length };

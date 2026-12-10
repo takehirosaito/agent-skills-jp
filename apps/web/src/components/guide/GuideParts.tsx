@@ -161,7 +161,9 @@ export function RankedSkillList({
                 {s.license && (
                   <div className="flex gap-1">
                     <dt>ライセンス</dt>
-                    <dd className="font-semibold text-slate-700">{s.license}</dd>
+                    <dd className="font-semibold text-slate-700">
+                      {s.license === "unknown" || s.license === "NOASSERTION" ? "未確認" : s.license}
+                    </dd>
                   </div>
                 )}
                 {date && (
@@ -203,7 +205,6 @@ export function SelectionCriteria({
   shown,
   dataDate,
   note,
-  perRepo = PER_REPO_LIMIT,
 }: {
   /** このページだけの条件（先頭に出す） */
   conditions: ReactNode[];
@@ -215,8 +216,6 @@ export function SelectionCriteria({
   dataDate: string | null;
   /** 補足（語で選ぶページの注意など） */
   note?: ReactNode;
-  /** 同じリポジトリから載せる上限。null は絞っていない（理由は conditions に書く） */
-  perRepo?: number | null;
 }) {
   const dataDateLabel = formatDateJa(dataDate);
   return (
@@ -233,7 +232,7 @@ export function SelectionCriteria({
         <li>
           並び順は、品質スコアの高い順。同点なら、リポジトリのスター数が多い順、更新日が新しい順。
         </li>
-        {perRepo != null && <li>同じリポジトリのスキルは {perRepo} 件まで。</li>}
+        <li>同じリポジトリのスキルは {PER_REPO_LIMIT} 件まで。</li>
         <li>
           ALSEL独自スキルは、品質スコアを計算していないので、この順位には入れていません。
         </li>
