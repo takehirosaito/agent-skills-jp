@@ -1,3 +1,4 @@
+import { EcCategoryTile } from "@/components/EcCategoryTile";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SkillCard } from "@/components/SkillCard";
@@ -100,27 +101,18 @@ export default async function AlselEcSkillsPage() {
       </div>
 
       {/* カテゴリ目次 */}
-      <div className="mb-12 grid grid-cols-2 md:grid-cols-5 gap-4">
-        {ALSEL_EC_CATEGORIES.map((cat) => {
-          const items = grouped[cat.id] ?? [];
-          return (
-            <a
-              key={cat.id}
-              href={`#${cat.id}`}
-              className="block p-5 bg-white border border-slate-200 rounded-xl hover:shadow transition"
-              style={{ borderLeftWidth: "5px", borderLeftColor: cat.color }}
-            >
-              <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center font-bold text-xl mb-3"
-                style={{ backgroundColor: cat.bg, color: cat.color }}
-              >
-                {cat.mark}
-              </div>
-              <div className="font-bold text-base text-slate-900">{cat.label}</div>
-              <div className="text-sm text-slate-500 mt-1">{items.length} スキル</div>
-            </a>
-          );
-        })}
+      <div className="mb-12 grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
+        {ALSEL_EC_CATEGORIES.map((cat) => (
+          <EcCategoryTile
+            key={cat.id}
+            href={`#${cat.id}`}
+            label={cat.label}
+            mark={cat.mark}
+            color={cat.color}
+            bg={cat.bg}
+            count={(grouped[cat.id] ?? []).length}
+          />
+        ))}
       </div>
 
       {/* カテゴリ別スキルリスト */}
