@@ -3,7 +3,9 @@
 export const SITE_URL = "https://agent-skills.jp";
 export const SITE_NAME = "Agent Skills by ALSEL";
 export const SITE_TAGLINE = "AI時代のスキル大全";
-export const SITE_DEFAULT_TITLE = `${SITE_NAME}｜${SITE_TAGLINE}`;
+// トップページの題。検索されている言い方（Agent Skills / Claude Skills、一覧・検索）を先に置く。
+// 2026-12-10 変更。前は「Agent Skills by ALSEL｜AI時代のスキル大全」。
+export const SITE_DEFAULT_TITLE = `Agent Skills 一覧・検索｜Claude Skills を日本語で探す - ${SITE_NAME}`;
 
 // 社名の表記は「株式会社ALSEL」に統一する。
 // 英語の法人名は構造化データ（JSON-LD の legalName）にだけ使い、画面の文面には出さない。

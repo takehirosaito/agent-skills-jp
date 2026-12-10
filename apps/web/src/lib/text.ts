@@ -155,3 +155,32 @@ export function skillMetaDescription(
   const room = max - prefix.length;
   return `${prefix}${clipAtSentence(body, room)}`;
 }
+
+/**
+ * 一覧のカードに出す「日本語の見出し」と、その下に出す説明文。
+ * スキル名は英語のものが多いので、何をするスキルかが一目で分かる日本語の一行を先に出す。
+ *
+ * - 見出し: title_ja（AI で作ってある一言説明）があればそれ。無ければ説明文の最初の一文
+ *   （長ければ読点の位置で切る）。日本語になっていない説明文からは作らない（null）。
+ * - 説明: 見出しが説明文の最初の一文をそのまま使ったものなら、2文目から後ろ（同じ文を2回出さない）。
+ *   それ以外は説明文の全体。
+ */
+export function skillHeadline(skill: {
+  name: string;
+  description_ja?: string | null;
+  description_original?: string | null;
+  title_ja?: string | null;
+}): { headline: string | null; body: string } {
+  const desc = oneLine(stripCredit(skill.description_ja || skill.description_original || ""));
+  const given = oneLine(skill.title_ja ?? "");
+  if (given && hasKana(given) && given.length <= 60) {
+    return { headline: given, body: desc };
+  }
+  const tagline = taglineFromDescription(skill.description_ja, 44, 52);
+  if (!tagline) return { headline: null, body: desc };
+  if (tagline.endsWith("…")) return { headline: tagline, body: desc };
+  // 最初の一文をそのまま見出しにしたとき: 残りの文を説明に回す
+  const sentences = splitSentences(desc);
+  const rest = sentences.slice(1).join("");
+  return { headline: tagline, body: rest };
+}

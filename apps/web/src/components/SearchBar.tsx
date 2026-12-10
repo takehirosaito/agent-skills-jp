@@ -30,12 +30,21 @@ export function SearchBar({
       : "absolute right-1 top-1/2 -translate-y-1/2 px-4 py-1 bg-blue-600 text-white rounded-full hover:bg-blue-700 text-sm";
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-2xl mx-auto">
+    // action と name を付けて、JavaScript が動く前でも普通のフォームとして検索できるようにする
+    <form
+      onSubmit={handleSubmit}
+      action="/search"
+      method="get"
+      role="search"
+      className="max-w-2xl mx-auto"
+    >
       <div className="relative">
         <input
           type="search"
+          name="q"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          aria-label="スキルを検索"
           placeholder="例: 楽天SEO、PDF処理、データ分析..."
           className={inputCls}
         />

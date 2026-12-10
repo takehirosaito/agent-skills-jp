@@ -1,8 +1,18 @@
 // Meilisearch クライアント & 検索ヘルパ
 
 import { Meilisearch } from "meilisearch";
+import { unstable_cache } from "next/cache";
 import { PERMISSIVE_LICENSES } from "./license";
 import { stripCredit } from "./text";
+import {
+  TOPICS,
+  matchesTerm,
+  topicMatches,
+  topicMatchesName,
+  type Topic,
+} from "./topics";
+
+export { matchesTerm };
 
 const host =
   process.env.NEXT_PUBLIC_MEILI_HOST ?? "http://127.0.0.1:7700";
@@ -48,6 +58,7 @@ const CARD_FIELDS = [
   "language_original",
   "is_original",
   "is_featured",
+  "title_ja",
 ];
 
 export type Skill = {
@@ -696,18 +707,19 @@ export async function getRankedSkills(opts: {
   }
 }
 
-// まとめページの候補を全件読む（語での絞り込み用）。
+// 表示していて検索エンジン向けに公開しているスキルを全件読む（語での絞り込み用）。
 // 検索エンジン（Meilisearch）の日本語の分かち書きでは「営業」のような短い語を取りこぼすので、
-// 候補を全部読んで、こちらで文字の一致を見る。ページは1日1回しか作り直さないので負荷は小さい。
-let guideCandidatesCache: { at: number; promise: Promise<Skill[]> } | null = null;
-const GUIDE_CANDIDATES_TTL_MS = 10 * 60 * 1000;
+// 全部読んで、こちらで文字の一致を見る。ページは1日1回しか作り直さないので負荷は小さい。
+// まとめページ（職種別）と、用途・ツール別のページ（/topic）で共通に使う。
+let allVisibleCache: { at: number; promise: Promise<Skill[]> } | null = null;
+const ALL_VISIBLE_TTL_MS = 10 * 60 * 1000;
 
-async function loadGuideCandidates(): Promise<Skill[]> {
+async function loadAllVisible(): Promise<Skill[]> {
   const PAGE = 1000;
   const out: Skill[] = [];
   for (let offset = 0; offset < 50000; offset += PAGE) {
     const res = await index.search("", {
-      filter: GUIDE_BASE_FILTER,
+      filter: [...EXCLUDE_HIDDEN, "noindex != true"],
       sort: GUIDE_SORT,
       limit: PAGE,
       offset,
@@ -717,33 +729,31 @@ async function loadGuideCandidates(): Promise<Skill[]> {
     out.push(...hits);
     if (hits.length < PAGE) break;
   }
-  return out.filter(hasJapaneseDescription);
+  return out;
 }
 
-function getGuideCandidates(): Promise<Skill[]> {
+function getAllVisible(): Promise<Skill[]> {
   const now = Date.now();
-  if (guideCandidatesCache && now - guideCandidatesCache.at < GUIDE_CANDIDATES_TTL_MS) {
-    return guideCandidatesCache.promise;
+  if (allVisibleCache && now - allVisibleCache.at < ALL_VISIBLE_TTL_MS) {
+    return allVisibleCache.promise;
   }
-  const promise = loadGuideCandidates().catch((e) => {
-    guideCandidatesCache = null;
+  const promise = loadAllVisible().catch((e) => {
+    allVisibleCache = null;
     throw e;
   });
-  guideCandidatesCache = { at: now, promise };
+  allVisibleCache = { at: now, promise };
   return promise;
 }
 
-/**
- * 語が「スキル名」か「日本語の説明文」に入っているかを見る。
- * 英数字だけの語（EC、SEO、UI など）は、前後が英数字でないときだけ一致とする
- * （"EC" が "ECS" や "Ecto" に当たらないように）。
- */
-export function matchesTerm(term: string, text: string): boolean {
-  if (/^[A-Za-z0-9 .+#&/-]+$/.test(term)) {
-    const escaped = term.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
-    return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, "i").test(text);
-  }
-  return text.includes(term);
+/** まとめページの候補（GUIDE_BASE_FILTER と同じ条件）。並びは GUIDE_SORT のまま。 */
+async function getGuideCandidates(): Promise<Skill[]> {
+  const all = await getAllVisible();
+  return all.filter(
+    (s) =>
+      !s.is_original &&
+      PERMISSIVE_LICENSES.has(s.license ?? "") &&
+      hasJapaneseDescription(s),
+  );
 }
 
 /**
@@ -804,5 +814,293 @@ export async function getOriginalSkills(opts: {
     return { skills: hits.slice(0, opts.limit), candidates: hits.length };
   } catch {
     return { skills: [], candidates: 0 };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 用途・ツール別のページ（/topic）用
+// ---------------------------------------------------------------------------
+
+export type TopicResult = {
+  /** 収集スキル（スキル名に語が入っているものを先に、その中は品質スコア順） */
+  skills: Skill[];
+  /** ALSEL独自スキル（新しい順）。品質スコアを計算していないので別枠 */
+  originals: Skill[];
+  /** 語が当たった件数（独自スキルを含む。選ぶ前） */
+  total: number;
+};
+
+/**
+ * 用途・ツール別の一覧。topic.terms のどれかが、スキル名か日本語の説明文に入っているもの。
+ * 並び順: スキル名に語が入っているもの → 説明文だけに入っているもの。それぞれの中は
+ * 品質スコア → スター数 → 更新日。同じリポジトリのスキルは perRepo 件まで。
+ */
+export async function getTopicSkills(
+  topic: Topic,
+  opts: { limit: number; perRepo?: number; originalsLimit?: number },
+): Promise<TopicResult> {
+  try {
+    const all = await getAllVisible();
+    const matched = all.filter((s) => topicMatches(topic, s));
+    const originals = matched
+      .filter((s) => s.is_original)
+      .sort((a, b) => (b.last_updated ?? "").localeCompare(a.last_updated ?? ""));
+    const rest = matched.filter((s) => !s.is_original && hasJapaneseDescription(s));
+    const inName = rest.filter((s) => topicMatchesName(topic, s)).sort(compareGuide);
+    const inDesc = rest.filter((s) => !topicMatchesName(topic, s)).sort(compareGuide);
+    return {
+      skills: capPerRepo([...inName, ...inDesc], opts.limit, opts.perRepo ?? 3),
+      originals: originals.slice(0, opts.originalsLimit ?? 6),
+      total: matched.length,
+    };
+  } catch {
+    return { skills: [], originals: [], total: 0 };
+  }
+}
+
+async function countTopics(): Promise<Record<string, number>> {
+  const all = await getAllVisible();
+  const out: Record<string, number> = {};
+  for (const t of TOPICS) out[t.slug] = 0;
+  for (const s of all) {
+    for (const t of TOPICS) {
+      if (topicMatches(t, s)) out[t.slug]++;
+    }
+  }
+  return out;
+}
+
+// 件数は全件を読んで数えるので、結果を1日おぼえておく（トップページは5分おきに作り直すため）。
+// 失敗したときは例外のまま返し、失敗した結果はおぼえない。
+const countTopicsCached = unstable_cache(countTopics, ["topic-counts-v1"], {
+  revalidate: 86400,
+});
+
+/** すべてのトピックの件数（slug → 件数）。取れなければ空。 */
+export async function getTopicCounts(): Promise<Record<string, number>> {
+  try {
+    return await countTopicsCached();
+  } catch {
+    return {};
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ページ送りのある一覧（カテゴリ・全スキル一覧）用
+// ---------------------------------------------------------------------------
+
+export const SORT_OPTIONS = {
+  quality: { label: "品質スコア順", sort: "quality_score:desc" },
+  stars: { label: "スター数順", sort: "github_stars:desc" },
+  new: { label: "新着順", sort: "last_updated:desc" },
+} as const;
+
+export type SortKey = keyof typeof SORT_OPTIONS;
+
+export function isSortKey(v: string | undefined): v is SortKey {
+  return !!v && v in SORT_OPTIONS;
+}
+
+/**
+ * ページ送りのある一覧。ALSEL独自スキルを先頭に固定し、そのあとに残りを並べる。
+ * どのページでも重複・抜けが出ないよう、独自スキルの件数ぶん残りの開始位置をずらす。
+ */
+export async function listSkillsPaged(opts: {
+  category?: string;
+  vendor?: string;
+  sort?: SortKey;
+  page: number;
+  perPage: number;
+}): Promise<{ hits: Skill[]; total: number; totalPages: number }> {
+  const base: string[] = [...EXCLUDE_HIDDEN];
+  if (opts.vendor) base.push(`vendor = "${opts.vendor}"`);
+  if (opts.category) base.push(`category = "${opts.category}"`);
+  const sort = [SORT_OPTIONS[opts.sort ?? "quality"].sort];
+  const offset = (Math.max(1, opts.page) - 1) * opts.perPage;
+  const origFilter = [...base, "is_original = true"];
+  const restFilter = [...base, "is_original != true"];
+
+  try {
+    const origCount =
+      (await index.search("", { filter: origFilter, limit: 0 })).estimatedTotalHits ?? 0;
+    const origTake = Math.max(0, Math.min(opts.perPage, origCount - offset));
+    const restOffset = Math.max(0, offset - origCount);
+    const restTake = opts.perPage - origTake;
+    const [orig, rest] = await Promise.all([
+      origTake > 0
+        ? index.search("", {
+            filter: origFilter,
+            sort,
+            limit: origTake,
+            offset,
+            attributesToRetrieve: CARD_FIELDS,
+          })
+        : Promise.resolve(null),
+      index.search("", {
+        filter: restFilter,
+        sort,
+        limit: restTake,
+        offset: restOffset,
+        attributesToRetrieve: CARD_FIELDS,
+      }),
+    ]);
+    const total = origCount + (rest.estimatedTotalHits ?? 0);
+    return {
+      hits: [
+        ...((orig?.hits ?? []) as unknown as Skill[]),
+        ...(rest.hits as unknown as Skill[]),
+      ],
+      total,
+      totalPages: Math.max(1, Math.ceil(total / opts.perPage)),
+    };
+  } catch {
+    return { hits: [], total: 0, totalPages: 1 };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 検索ページ（絞り込み・並べ替え・ページ送り）用
+// ---------------------------------------------------------------------------
+
+export type SearchSort = "relevance" | SortKey;
+
+export type SearchFilters = {
+  category?: string;
+  vendor?: string;
+  /** 本文をこのサイトで読める・ダウンロードできるもの（寛容ライセンス）だけ */
+  openOnly?: boolean;
+  /** ALSEL独自スキルだけ */
+  originalOnly?: boolean;
+};
+
+const PERMISSIVE_FILTER = `license IN [${Array.from(PERMISSIVE_LICENSES)
+  .map((l) => `"${l}"`)
+  .join(", ")}]`;
+
+function searchFilterList(f: SearchFilters, skip?: "category" | "vendor"): string[] {
+  const out: string[] = [...EXCLUDE_HIDDEN];
+  if (f.category && skip !== "category") out.push(`category = "${f.category}"`);
+  if (f.vendor && skip !== "vendor") out.push(`vendor = "${f.vendor}"`);
+  if (f.openOnly) out.push(PERMISSIVE_FILTER);
+  if (f.originalOnly) out.push("is_original = true");
+  return out;
+}
+
+/** 語で検索して並べ替えるときに、並べ替えの対象にする上限（関連度の高い順にこの件数まで） */
+export const SEARCH_SORT_CAP = 1000;
+
+/**
+ * 検索ページ用の検索。
+ * - 語なし: 条件に合う全件を、指定の順（既定は品質スコア順）で。
+ * - 語あり・関連度順: 検索エンジンの順。
+ * - 語あり・並べ替えあり: 関連度の高い順に SEARCH_SORT_CAP 件までを取り、その中で並べ替える。
+ * カテゴリ・対応AIの件数は、その項目自身の絞り込みを外して数える（選び直せるように）。
+ */
+export async function searchSkillsAdvanced(
+  query: string,
+  opts: SearchFilters & { sort?: SearchSort; page: number; perPage: number },
+): Promise<{
+  hits: Skill[];
+  total: number;
+  totalPages: number;
+  facets: { category: Record<string, number>; vendor: Record<string, number> };
+  /** 並べ替えの対象を上限で切ったか */
+  capped: boolean;
+}> {
+  const q = query.trim();
+  const sort: SearchSort = opts.sort ?? (q ? "relevance" : "quality");
+  const offset = (Math.max(1, opts.page) - 1) * opts.perPage;
+  const filter = searchFilterList(opts);
+  const common = { matchingStrategy: "all" as const };
+  const empty = {
+    hits: [] as Skill[],
+    total: 0,
+    totalPages: 1,
+    facets: { category: {}, vendor: {} },
+    capped: false,
+  };
+
+  try {
+    const facetCount = async (facet: "category" | "vendor") => {
+      const res = await index.search(q, {
+        ...common,
+        filter: searchFilterList(opts, facet),
+        facets: [facet],
+        limit: 0,
+      });
+      return (res.facetDistribution?.[facet] ?? {}) as Record<string, number>;
+    };
+
+    const main = async (): Promise<{ hits: Skill[]; total: number; capped: boolean }> => {
+      if (!q || sort === "relevance") {
+        const res = await index.search(q, {
+          ...common,
+          filter,
+          ...(q ? {} : { sort: [SORT_OPTIONS[sort === "relevance" ? "quality" : sort].sort] }),
+          limit: opts.perPage,
+          offset,
+          attributesToRetrieve: CARD_FIELDS,
+        });
+        return {
+          hits: res.hits as unknown as Skill[],
+          total: res.estimatedTotalHits ?? 0,
+          capped: false,
+        };
+      }
+      // 語あり・並べ替えあり: まず並べ替えに使う値だけを取り、こちらで並べ替えてから、そのページの分だけ取り直す
+      type Light = {
+        id: string;
+        quality_score?: number;
+        github_stars?: number;
+        last_updated?: string | null;
+      };
+      const light = await index.search(q, {
+        ...common,
+        filter,
+        limit: SEARCH_SORT_CAP,
+        attributesToRetrieve: ["id", "quality_score", "github_stars", "last_updated"],
+      });
+      const rows = light.hits as unknown as Light[];
+      const key = (r: Light): number | string =>
+        sort === "stars"
+          ? (r.github_stars ?? 0)
+          : sort === "new"
+            ? (r.last_updated ?? "")
+            : (r.quality_score ?? 0);
+      rows.sort((a, b) => {
+        const ka = key(a);
+        const kb = key(b);
+        return ka < kb ? 1 : ka > kb ? -1 : 0;
+      });
+      const ids = rows.slice(offset, offset + opts.perPage).map((r) => r.id);
+      const total = light.estimatedTotalHits ?? rows.length;
+      if (ids.length === 0) return { hits: [], total, capped: total > rows.length };
+      const page = await index.search("", {
+        filter: [`id IN [${ids.map((i) => `"${i.replace(/"/g, '\\"')}"`).join(", ")}]`],
+        limit: ids.length,
+        attributesToRetrieve: CARD_FIELDS,
+      });
+      const byId = new Map((page.hits as unknown as Skill[]).map((s) => [s.id, s]));
+      return {
+        hits: ids.map((i) => byId.get(i)).filter((s): s is Skill => !!s),
+        total: Math.min(total, rows.length),
+        capped: total > rows.length,
+      };
+    };
+
+    const [m, category, vendor] = await Promise.all([
+      main(),
+      facetCount("category"),
+      facetCount("vendor"),
+    ]);
+    return {
+      hits: m.hits,
+      total: m.total,
+      totalPages: Math.max(1, Math.ceil(m.total / opts.perPage)),
+      facets: { category, vendor },
+      capped: m.capped,
+    };
+  } catch {
+    return empty;
   }
 }
