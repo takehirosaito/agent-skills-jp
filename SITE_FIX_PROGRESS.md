@@ -734,5 +734,5 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
   - `sitemap.xml`: 18,027 URL。うち用途・ツール別が 73（一覧 1 ＋ 72）。`llms.txt`: 解説と用途別の一覧が入っている。
   - 無いページ: 404、題は「ページが見つかりません」、noindex。
   - `agent-skills-jp.vercel.app/topic` → `agent-skills.jp/topic` へ 301。
-- やっていないこと: 検索エンジンへの更新通知（IndexNow）は送っていない。
+- 検索エンジンへの更新通知（IndexNow）: 依頼者の OK を受けて 83 URL（トップ・用途別 73・解説 9）を送ろうとしたが、サイトに確認用のファイルが無く、受け付けられなかった。`apps/web/public/` に確認用のファイル（公開してよい鍵。秘密ではない）を足した。これが本番に入ってから送り直す。Google は IndexNow を使わない（Bing などが対象）。
 - 残っているもの: スマホ幅でタイルの長い名前が1文字だけ次の行に落ちる所がある。用途別ページは語の一致で選ぶので、用途から少し外れたスキルが混ざることがある。
