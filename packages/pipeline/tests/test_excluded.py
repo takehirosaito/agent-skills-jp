@@ -21,5 +21,22 @@ class ExcludedSkillTest(unittest.TestCase):
         self.assertFalse(config.is_excluded_repo(repo))
 
 
+class HeldKindTest(unittest.TestCase):
+    """動画・音楽のダウンローダーは、定期更新で自動では取り込まない"""
+
+    def test_media_downloaders_are_held(self):
+        for name in ("video-downloader", "music-downloader", "video-transcript-downloader", "bilibili-downloader",
+                     "youtube-downloader", "video-download", "yt-dlp-downloader", "yt-search-download"):
+            self.assertTrue(config.is_held_kind(name), name)
+        self.assertTrue(config.is_held_kind("downloader", "skills/media/video-downloader/SKILL.md"))
+        self.assertTrue(config.is_held_kind("skill", "SKILL.md", "someone/yt-dlp-downloader-skill"))
+
+    def test_other_kinds_are_not_held(self):
+        for name in ("nature-downloader", "cnki-download", "dataset-download", "model-downloader", "youtube-transcript",
+                     "video-editor", "pdf", "watch"):
+            self.assertFalse(config.is_held_kind(name, f"skills/{name}/SKILL.md", "someone/skills"), name)
+        self.assertFalse(config.is_held_kind(None, None, None))
+
+
 if __name__ == "__main__":
     unittest.main()

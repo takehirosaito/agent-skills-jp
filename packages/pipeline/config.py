@@ -6,6 +6,7 @@
 """
 
 import os
+import re
 from pathlib import Path
 
 # リポジトリのルート (packages/pipeline/config.py の2つ上)
@@ -83,3 +84,18 @@ EXCLUDED_SKILLS = load_excluded_skills()
 def is_excluded_skill(repo: str | None, path: str | None) -> bool:
     """repo（repo_name か repo_url）とリポジトリ内のパスの組が除外リストに当たれば True"""
     return bool(repo and path) and (normalize_repo(repo), path.strip().strip("/")) in EXCLUDED_SKILLS
+
+
+# ============================================================
+# 自動では載せない種類（人が見て決める）
+# ============================================================
+# 動画・音楽などのダウンローダー系は、サイトの掲載方針に合わないので載せない（2026-12 の決定）。
+# 定期更新では、名前かパスがこの形に当たるものを取り込まず、一覧にして報告する。
+# 論文のダウンロードなど、種類の違うものは当たらないようにしてある。
+_MEDIA = r"(?:video|music|audio|movie|media|youtube|yt|bilibili|tiktok|douyin|instagram|twitter|spotify|soundcloud|m3u8)"
+_HELD_KIND = re.compile(rf"{_MEDIA}[\w-]*download|download[\w-]*{_MEDIA}|yt-?dlp|youtube-dl", re.IGNORECASE)
+
+
+def is_held_kind(name: str | None, repo_path: str | None = None, repo: str | None = None) -> bool:
+    """名前・パス・リポジトリ名のどれかが「自動では載せない種類」に当たれば True"""
+    return any(v and _HELD_KIND.search(v) for v in (name, repo_path, repo))

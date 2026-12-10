@@ -36,7 +36,7 @@ import anthropic  # noqa: E402
 import prod_meili as pm  # noqa: E402
 import translate_chunks as tr  # noqa: E402
 import translation_check as tc  # noqa: E402
-from config import is_excluded_repo, is_excluded_skill  # noqa: E402
+from config import is_excluded_repo, is_excluded_skill, is_held_kind  # noqa: E402
 
 m2 = importlib.import_module("02_parse")
 m4 = importlib.import_module("04_score")
@@ -115,6 +115,11 @@ def cmd_prepare(args, work: Path, run: Path) -> None:
     cands = [c for c in cands if (c.get("stars") or 0) >= args.min_stars
              and not is_excluded_repo(c["repo_name"]) and not is_excluded_skill(c["repo_name"], c["repo_path"])]
     log(f"スター {args.min_stars} 以上の候補: {len(cands)}")
+    # 載せないと決めた種類（動画・音楽のダウンローダー）に当たるものは取り込まず、一覧に残して人が見る
+    held = [c for c in cands if is_held_kind(c["name"], c["repo_path"], c["repo_name"])]
+    cands = [c for c in cands if not is_held_kind(c["name"], c["repo_path"], c["repo_name"])]
+    if held:
+        log(f"載せない種類に当たるので取り込まない: {len(held)} 件（held.jsonl）")
 
     # ほかの run で扱ったもの・本番にもうあるものは外す
     skip_ids: set[str] = set()
@@ -177,6 +182,7 @@ def cmd_prepare(args, work: Path, run: Path) -> None:
             d["is_template"] = True
     run.mkdir(parents=True, exist_ok=True)
     write_jsonl(run / "docs.jsonl", docs)
+    write_jsonl(run / "held.jsonl", [{k: h[k] for k in ("name", "repo_name", "repo_path", "description")} for h in held])
     body = [d for d in docs if wants_body(d)]
     log(f"下書き: {len(docs)} 件 | 写しとして非表示: {dup} | ひな形の説明文: {sum(bool(d.get('is_template')) for d in docs)}"
         f" | 本文を訳す: {len(body)} 件（{sum(d['content_length'] for d in body):,} 字）| 日本語が原文: {sum(d['language_original'] == 'ja' for d in docs)}")
