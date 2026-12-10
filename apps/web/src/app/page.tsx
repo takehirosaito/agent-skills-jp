@@ -1,3 +1,4 @@
+import { EcCategoryTile } from "@/components/EcCategoryTile";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
@@ -582,31 +583,18 @@ export default async function HomePage() {
               特集ページで全件を見る →
             </Link>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-            {ALSEL_EC_CATEGORIES.map((cat) => {
-              const count = alselEcCounts[cat.id] ?? 0;
-              return (
-                <Link
-                  key={cat.id}
-                  href={`/alsel-ec-skills#${cat.id}`}
-                  className="block p-6 bg-white border border-slate-200 rounded-xl hover:shadow-md transition group"
-                  style={{ borderLeftWidth: "5px", borderLeftColor: cat.color }}
-                >
-                  <div
-                    className="w-16 h-16 rounded-xl flex items-center justify-center font-bold text-2xl mb-4"
-                    style={{ backgroundColor: cat.bg, color: cat.color }}
-                  >
-                    {cat.mark}
-                  </div>
-                  <div className="font-bold text-lg leading-snug text-slate-900">
-                    {cat.label}
-                  </div>
-                  <div className="text-sm text-slate-500 mt-1.5">
-                    {count} スキル
-                  </div>
-                </Link>
-              );
-            })}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+            {ALSEL_EC_CATEGORIES.map((cat) => (
+              <EcCategoryTile
+                key={cat.id}
+                href={`/alsel-ec-skills#${cat.id}`}
+                label={cat.label}
+                mark={cat.mark}
+                color={cat.color}
+                bg={cat.bg}
+                count={alselEcCounts[cat.id] ?? 0}
+              />
+            ))}
           </div>
         </div>
       </section>
