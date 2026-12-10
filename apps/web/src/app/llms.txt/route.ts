@@ -1,6 +1,8 @@
 import { CATEGORY_LABELS, getAlselEcCount, getStats } from "@/lib/meilisearch";
 import { ORG_NAME, ORG_URL, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { alselEcTitle, skillCountText } from "@/lib/site-copy";
+import { GUIDE_LINKS } from "@/lib/guide";
+import { TOPICS, TOPIC_GROUPS, topicsInGroup } from "@/lib/topics";
 
 export const revalidate = 3600;
 
@@ -16,27 +18,49 @@ export async function GET() {
     .map(([slug, label]) => `- [${label}](${SITE_URL}/category/${slug})`)
     .join("\n");
 
+  const guideLines = GUIDE_LINKS.map(
+    (g) => `- [${g.title}](${SITE_URL}${g.href}): ${g.summary}`,
+  ).join("\n");
+
+  const topicLines = TOPIC_GROUPS.map((g) => {
+    const items = topicsInGroup(g.id)
+      .map((t) => `[${t.label}](${SITE_URL}/topic/${t.slug})`)
+      .join("、");
+    return `- ${g.label}: ${items}`;
+  }).join("\n");
+
   const body = `# ${SITE_NAME}
 
 > 世界中の Agent Skills（AIエージェント向けスキル）を日本語で検索・比較できる専門データベース。Claude、OpenAI、Codex、Gemini CLI、OpenCode に対応する ${countText}のスキルを収録しています。
 
-${SITE_NAME} は、AIエージェントが「やりたいこと」から最適なスキル（プロンプト・コード・ツールセット）を日本語で発見し、SKILL.md または ZIP として取得して導入できる、日本最大級の Agent Skills データベースです。検索・カテゴリ・ベンダー（Claude / OpenAI / Gemini など）別に絞り込めます。
+${SITE_NAME} は、AIエージェントが「やりたいこと」から最適なスキル（プロンプト・コード・ツールセット）を日本語で発見し、SKILL.md または ZIP として取得して導入できる、日本語の Agent Skills データベースです。検索・カテゴリ・ベンダー（Claude / OpenAI / Gemini など）別に絞り込めます。
 
 ## 主要ページ
 
 - [トップページ](${SITE_URL}/): サイト全体の入口・最新スキル
 - [全スキル一覧（ディレクトリ）](${SITE_URL}/directory): 収録されている全 ${countText}のスキルを一覧
 - [カテゴリ一覧](${SITE_URL}/category): ${categoryCount}カテゴリで絞り込み
+- [用途・ツール別の一覧](${SITE_URL}/topic): 議事録・Excel・PDF・SEO など ${TOPICS.length} の用途・ツールごとの一覧
+- [検索](${SITE_URL}/search): 語で検索し、カテゴリ・対応AI・ライセンスで絞り込み
 - [find-skills（AIエージェント向け利用ガイド）](${SITE_URL}/find-skills): AIエージェントから本データベースを使うための公式ガイド
 - [${alselEcTitle(alselEcCount)}](${SITE_URL}/alsel-ec-skills): 株式会社ALSELが独自に作成した、EC・楽天・Amazon運用のための実務スキル集
 - [まとめ・ガイド](${SITE_URL}/guide): Agent Skills の解説、Claude・Claude Code・Codex 向けの一覧、職種別の一覧
-- [Agent Skills とは](${SITE_URL}/guide/agent-skills-toha): しくみ、SKILL.md の決まり、対応ツールと置き場所
 - [カテゴリ別ランキング](${SITE_URL}/ranking): カテゴリごとの品質スコア順
 - [スキル登録依頼（Submit）](${SITE_URL}/submit): 新規スキル掲載リクエスト
 - [About](${SITE_URL}/about): 運営方針・収録基準
 - [プライバシーポリシー](${SITE_URL}/privacy)
 - [利用規約](${SITE_URL}/terms)
 - [削除依頼フォーム](${SITE_URL}/takedown)
+
+## 解説・まとめ
+
+解説は各社の公式ドキュメントをもとに書き、確認した日と出典を各ページに載せています。
+
+${guideLines}
+
+## 用途・ツール別の一覧
+
+${topicLines}
 
 ## カテゴリ
 

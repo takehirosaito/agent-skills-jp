@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { GuideHeader, GuideSection } from "@/components/guide/GuideParts";
-import { CATEGORY_ICONS, CATEGORY_LABELS } from "@/lib/meilisearch";
+import { CategoryIcon } from "@/components/TopicIcon";
+import { CATEGORY_LABELS } from "@/lib/meilisearch";
 import {
   GUIDE_LINKS,
   JOB_GUIDES,
@@ -69,11 +70,9 @@ export default function Page() {
             <li key={slug}>
               <Link
                 href={`/ranking/${slug}`}
-                className="inline-block px-4 py-2 border border-slate-200 rounded-full bg-white hover:bg-slate-50 text-sm"
+                className="inline-flex items-center gap-1.5 px-4 py-2 border border-slate-200 rounded-full bg-white hover:bg-slate-50 text-sm"
               >
-                <span className="mr-1" aria-hidden="true">
-                  {CATEGORY_ICONS[slug]}
-                </span>
+                <CategoryIcon slug={slug} className="h-4 w-4 text-blue-700" />
                 {label}
               </Link>
             </li>

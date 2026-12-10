@@ -10,6 +10,9 @@ import { SITE_NAME, SITE_URL, canonical } from "./seo";
 export const DOCS_CHECKED_DATE = "2026-12-08";
 export const DOCS_CHECKED_LABEL = "2026年12月8日";
 
+/** 2026-12-10 に書いたページ・直した記述で確認した日（そのとき原文を取り直して照合した文書だけに使う） */
+export const DOCS_RECHECKED = { date: "2026-12-10", label: "2026年12月10日" } as const;
+
 /** 同じリポジトリから載せる上限 */
 export const PER_REPO_LIMIT = 2;
 
@@ -24,6 +27,16 @@ export const OFFICIAL_DOCS = {
   claudeHelpCreate: { label: "Claude ヘルプ「Creating custom Skills」", url: "https://support.claude.com/en/articles/12512198-creating-custom-skills" },
   codex: { label: "OpenAI「Build skills」", url: "https://learn.chatgpt.com/docs/build-skills" },
   gemini: { label: "Gemini CLI ドキュメント「Agent Skills」", url: "https://geminicli.com/docs/cli/skills/" },
+  geminiTutorial: { label: "Gemini CLI ドキュメント「Get started with Agent Skills」", url: "https://geminicli.com/docs/cli/tutorials/skills-getting-started/" },
+  claudeBestPractices: { label: "Claude 開発者向けドキュメント「Skill authoring best practices」", url: "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices" },
+  claudeCodeFeatures: { label: "Claude Code ドキュメント「Extend Claude Code」", url: "https://code.claude.com/docs/en/features-overview" },
+  claudeHelpWhat: { label: "Claude ヘルプ「What are Skills?」", url: "https://support.claude.com/en/articles/12512176-what-are-skills" },
+  claudeSkillsExplained: { label: "Anthropic「Skills explained」", url: "https://claude.com/resources/articles/skills-explained" },
+  copilotConcept: { label: "GitHub Docs「Agent skills」", url: "https://docs.github.com/en/copilot/concepts/customizations/agent-skills" },
+  copilotAdd: { label: "GitHub Docs「Adding agent skills for GitHub Copilot」", url: "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills" },
+  copilotCli: { label: "GitHub Docs「Adding agent skills for GitHub Copilot CLI」", url: "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills" },
+  vscode: { label: "VS Code ドキュメント「Use Agent Skills in VS Code」", url: "https://code.visualstudio.com/docs/agent-customization/agent-skills" },
+  vscodeReference: { label: "VS Code ドキュメント「Agent Skills reference」", url: "https://code.visualstudio.com/docs/agents/reference/agent-skills-reference" },
 } as const;
 
 export type GuideLink = { href: string; title: string; summary: string };
@@ -114,19 +127,44 @@ export const GUIDE_LINKS: GuideLink[] = [
     summary: "しくみ、SKILL.md の書き方の決まり、対応しているAIツールを公式ドキュメントをもとに整理。",
   },
   {
+    href: "/guide/claude-skills-tsukaikata",
+    title: "Claude Skills の使い方",
+    summary: "Claude アプリでの設定、スキルの入れ方、呼び出し方、Claude Code との関係。",
+  },
+  {
+    href: "/guide/claude-skills-tsukurikata",
+    title: "Claude Skills の作り方",
+    summary: "SKILL.md の書き方、name と description の決まり、アプリと Claude Code での作り方。",
+  },
+  {
+    href: "/guide/skills-mcp-chigai",
+    title: "Agent Skills と MCP の違い",
+    summary: "MCP・サブエージェント・コマンド・プロジェクト・プロンプトとの違いと使い分け。",
+  },
+  {
     href: "/guide/claude-skills-osusume",
-    title: "Claude のスキル おすすめ一覧",
+    title: "Claude Skills おすすめ一覧",
     summary: "Claude 向けに収録したスキルを、品質スコア順に並べた一覧。",
   },
   {
     href: "/guide/claude-code-skills",
-    title: "Claude Code のスキル",
+    title: "Claude Code Skills 一覧・使い方",
     summary: "置き場所・呼び出し方と、開発向けスキルの品質スコア順の一覧。",
   },
   {
     href: "/guide/codex-skills",
-    title: "Codex のスキル",
+    title: "Codex Skills 一覧・使い方",
     summary: "置き場所・呼び出し方と、OpenAI（Codex）向けスキルの品質スコア順の一覧。",
+  },
+  {
+    href: "/guide/github-copilot-skills",
+    title: "GitHub Copilot の Agent Skills",
+    summary: "使える場所、置き場所、SKILL.md の決まり、VS Code と CLI での使い方。",
+  },
+  {
+    href: "/guide/gemini-cli-skills",
+    title: "Gemini CLI の Agent Skills",
+    summary: "置き場所、使われ方、管理のコマンドと、Gemini 向けスキルの一覧。",
   },
   {
     href: "/guide/shokushu",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
+import { Faq, type FaqItem } from "@/components/Faq";
 import {
   GuideHeader,
   GuideSection,
@@ -20,10 +21,10 @@ import {
 export const revalidate = 86400;
 
 const PATH = "/guide/codex-skills";
-const TITLE = "Codex のスキル｜置き場所・呼び出し方とスキル一覧";
-const H1 = "Codex のスキル";
+const TITLE = "Codex Skills 一覧・使い方｜置き場所・呼び出し方";
+const H1 = "Codex Skills 一覧・使い方";
 const DESCRIPTION =
-  "OpenAI の Codex でスキルを使うための置き場所、SKILL.md の決まり、呼び出し方、追加のしかたを公式ドキュメントをもとに整理。OpenAI（Codex）向けのスキルを品質スコア順に並べた一覧もあります。";
+  "OpenAI の Codex のスキル（Codex Skills）の使い方を、公式ドキュメントをもとに整理。置き場所、SKILL.md の決まり、呼び出し方、追加のしかたと、OpenAI（Codex）向けのスキルを品質スコア順に並べた一覧です。";
 const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
@@ -31,6 +32,21 @@ const CRUMBS = [
 const LIMIT = 15;
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
+
+const FAQ: FaqItem[] = [
+  {
+    q: "Codex のスキルはどこに置きますか？",
+    a: "個人用は $HOME/.agents/skills、リポジトリ用は .agents/skills です。ほかに、管理者用の /etc/codex/skills と、OpenAI が Codex に同梱している標準のスキルがあります。",
+  },
+  {
+    q: "Codex でスキルを呼び出すには？",
+    a: "Codex の CLI と IDE 拡張では、/skills を実行するか、$ を入力してスキルを指定します。頼んだ仕事がスキルの説明に合うと、Codex が自分でスキルを選ぶこともあります。",
+  },
+  {
+    q: "Claude 向けのスキルは、Codex でも使えますか？",
+    a: "Codex のスキルは、複数のツールで使える共通形式（Agent Skills）をもとにしています。同じ形式のスキルなら、置き場所を変えて読み込めます。ただし、中身が特定のツールの機能を前提にしている場合は、そのままでは動かないことがあります。",
+  },
+];
 
 export default async function Page() {
   const [stats, ranked] = await Promise.all([
@@ -151,6 +167,10 @@ export default async function Page() {
           </Link>
         </p>
       </GuideSection>
+
+      <div className="mt-12">
+        <Faq items={FAQ} />
+      </div>
 
       <OtherGuides current={PATH} />
     </main>

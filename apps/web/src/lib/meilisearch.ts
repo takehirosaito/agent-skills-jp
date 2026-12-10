@@ -840,26 +840,51 @@ export async function getTopicSkills(
   opts: { limit: number; perRepo?: number; originalsLimit?: number },
 ): Promise<TopicResult> {
   try {
-    const all = await getAllVisible();
-    const matched = all.filter((s) => topicMatches(topic, s));
-    const originals = matched
-      .filter((s) => s.is_original)
-      .sort((a, b) => (b.last_updated ?? "").localeCompare(a.last_updated ?? ""));
-    const rest = matched.filter((s) => !s.is_original && hasJapaneseDescription(s));
-    const inName = rest.filter((s) => topicMatchesName(topic, s)).sort(compareGuide);
-    const inDesc = rest.filter((s) => !topicMatchesName(topic, s)).sort(compareGuide);
-    return {
-      skills: capPerRepo([...inName, ...inDesc], opts.limit, opts.perRepo ?? 3),
-      originals: originals.slice(0, opts.originalsLimit ?? 6),
-      total: matched.length,
-    };
+    return await topicSkillsCached(
+      topic.slug,
+      opts.limit,
+      opts.perRepo ?? 3,
+      opts.originalsLimit ?? 6,
+    );
   } catch {
     return { skills: [], originals: [], total: 0 };
   }
 }
 
+async function computeTopicSkills(
+  slug: string,
+  limit: number,
+  perRepo: number,
+  originalsLimit: number,
+): Promise<TopicResult> {
+  const topic = TOPICS.find((t) => t.slug === slug);
+  if (!topic) throw new Error(`unknown topic: ${slug}`);
+  const all = await getAllVisible();
+  // 0件は「取れなかった」とみなす（空の結果を1日おぼえてしまわないように）
+  if (all.length === 0) throw new Error("no skills loaded");
+  const matched = all.filter((s) => topicMatches(topic, s));
+  const originals = matched
+    .filter((s) => s.is_original)
+    .sort((a, b) => (b.last_updated ?? "").localeCompare(a.last_updated ?? ""));
+  const rest = matched.filter((s) => !s.is_original && hasJapaneseDescription(s));
+  const inName = rest.filter((s) => topicMatchesName(topic, s)).sort(compareGuide);
+  const inDesc = rest.filter((s) => !topicMatchesName(topic, s)).sort(compareGuide);
+  return {
+    skills: capPerRepo([...inName, ...inDesc], limit, perRepo),
+    originals: originals.slice(0, originalsLimit),
+    total: matched.length,
+  };
+}
+
+// 全件を読んで選ぶので、結果を1日おぼえておく（ページは5分おきに作り直されるため）。
+// 引数（slug・件数）ごとに別々におぼえる。失敗は例外のまま返し、失敗した結果はおぼえない。
+const topicSkillsCached = unstable_cache(computeTopicSkills, ["topic-skills-v1"], {
+  revalidate: 86400,
+});
+
 async function countTopics(): Promise<Record<string, number>> {
   const all = await getAllVisible();
+  if (all.length === 0) throw new Error("no skills loaded");
   const out: Record<string, number> = {};
   for (const t of TOPICS) out[t.slug] = 0;
   for (const s of all) {

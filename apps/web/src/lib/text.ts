@@ -178,7 +178,8 @@ export function skillHeadline(skill: {
   }
   const tagline = taglineFromDescription(skill.description_ja, 44, 52);
   if (!tagline) return { headline: null, body: desc };
-  if (tagline.endsWith("…")) return { headline: tagline, body: desc };
+  // 途中で切った見出しは、すぐ下の説明と同じ書き出しになるので出さない（説明を3行出す）
+  if (tagline.endsWith("…")) return { headline: null, body: desc };
   // 最初の一文をそのまま見出しにしたとき: 残りの文を説明に回す
   const sentences = splitSentences(desc);
   const rest = sentences.slice(1).join("");
