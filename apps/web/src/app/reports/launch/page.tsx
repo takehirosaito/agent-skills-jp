@@ -67,7 +67,7 @@ export default async function LaunchReportPage() {
             </div>
           </div>
           <div className="p-6 bg-slate-50 rounded-lg">
-            <div className="text-sm text-slate-600">対応エージェント</div>
+            <div className="text-sm text-slate-600">想定ツールの区分</div>
             <div className="text-3xl font-bold">{vendorEntries.length}</div>
           </div>
           <div className="p-6 bg-slate-50 rounded-lg">
@@ -78,7 +78,7 @@ export default async function LaunchReportPage() {
       </section>
 
       <section className="mb-12">
-        <h2 className="text-2xl font-bold mb-4">🏷 ベンダー別件数</h2>
+        <h2 className="text-2xl font-bold mb-4">🏷 想定ツール別の件数</h2>
         <ul className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {vendorEntries.map(([v, c]) => (
             <li

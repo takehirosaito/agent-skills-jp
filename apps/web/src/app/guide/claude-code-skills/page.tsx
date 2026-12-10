@@ -157,7 +157,7 @@ export default async function Page() {
         <div className="mt-6">
           <SelectionCriteria
             conditions={[
-              "対応AIが「Anthropic Claude」として収録されているスキルが対象。",
+              "想定ツールが「Claude 向け」として収録されているスキルが対象（置き場所やリポジトリ名から判定したもので、動作を確かめたものではありません）。",
               `カテゴリが ${categoryNames} のもの。`,
             ]}
             candidates={ranked.candidates}

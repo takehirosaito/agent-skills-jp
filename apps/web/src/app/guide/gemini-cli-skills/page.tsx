@@ -174,7 +174,7 @@ gemini skills uninstall my-skill --scope workspace`}</code>
 
       <GuideSection id="ranking" title={`Gemini 向けスキル 品質スコア順の ${ranked.skills.length} 件`}>
         <p className="text-slate-700 mb-4">
-          対応AIが「Google Gemini」として収録されているスキル
+          想定ツールが「Gemini 向け」として収録されているスキル
           {geminiTotal > 0 ? `（${geminiTotal.toLocaleString()} 件）` : ""}
           から、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが MIT・Apache-2.0 などで、日本語の説明があるものが対象です。同じリポジトリからは2件まで。
         </p>

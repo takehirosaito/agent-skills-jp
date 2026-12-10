@@ -68,9 +68,11 @@ export function SkillCard({
         <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">
           {CATEGORY_LABELS[skill.category] ?? skill.category}
         </span>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
-          {VENDOR_LABELS[skill.vendor] ?? skill.vendor}
-        </span>
+        {skill.vendor !== "generic" && VENDOR_LABELS[skill.vendor] && (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
+            {VENDOR_LABELS[skill.vendor]}
+          </span>
+        )}
         {open && (
           <span
             className="rounded-full bg-emerald-50 px-2 py-0.5 text-emerald-700"

@@ -51,7 +51,8 @@ const FAQ: FaqItem[] = [
 export default async function Page() {
   const [stats, ranked] = await Promise.all([
     getStats(),
-    getRankedSkills({ vendor: "openai", limit: LIMIT }),
+    // 「Codex 向け」と判定できるのは OpenAI 自身のリポジトリのものがほとんどなので、リポジトリごとの上限は掛けない
+    getRankedSkills({ vendor: "openai", limit: LIMIT, perRepo: LIMIT }),
   ]);
   const openaiTotal = stats.byVendor.openai ?? 0;
   const listName = "OpenAI（Codex）向けのスキル（品質スコア順）";
@@ -134,7 +135,7 @@ export default async function Page() {
       <GuideSection title="このサイトのスキルを入れる">
         <Prose>
           <ol>
-            <li>下の一覧や <Link href="/directory?vendor=openai">OpenAI 向けのスキル一覧</Link> から、スキルのページを開く。</li>
+            <li>下の一覧や <Link href="/directory?vendor=openai">Codex 向けのスキル一覧</Link> から、スキルのページを開く。</li>
             <li>説明・ライセンス・原本のリポジトリを確認する。</li>
             <li>
               ページの「インストール」欄で Codex を選んでコマンドを実行するか、ZIP をダウンロードして <code>~/.agents/skills/</code> に展開する。
@@ -152,10 +153,12 @@ export default async function Page() {
         <div className="mt-6">
           <SelectionCriteria
             conditions={[
-              `対応AIが「OpenAI」として収録されているスキル${
+              `想定ツールが「Codex 向け」として収録されているスキル${
                 openaiTotal > 0 ? `（${openaiTotal.toLocaleString()} 件）` : ""
-              }が対象。`,
+              }が対象。リポジトリの持ち主が OpenAI のもの、またはリポジトリ名から Codex 向けと分かるものです。`,
+              "対象のほとんどが OpenAI の公式リポジトリのため、同じリポジトリからの件数は絞っていません。",
             ]}
+            perRepo={null}
             candidates={ranked.candidates}
             shown={ranked.skills.length}
             dataDate={stats.lastUpdated}
@@ -163,7 +166,7 @@ export default async function Page() {
         </div>
         <p className="mt-4 text-sm">
           <Link href="/directory?vendor=openai" className="text-blue-700 underline">
-            OpenAI 向けのスキルをすべて見る
+            Codex 向けのスキルをすべて見る
           </Link>
         </p>
       </GuideSection>

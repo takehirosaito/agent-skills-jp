@@ -127,13 +127,26 @@ export const CATEGORY_ICONS: Record<string, string> = {
   misc: "📦",
 };
 
+// 「想定ツール」の表示名。
+// Agent Skills は Anthropic が作り、いまはオープンな標準として公開されている共通の形式（agentskills.io）。
+// ここでの区分は「どのツールで動くか」ではなく、「どのツール向けに公開されたか」を、
+// 置き場所（.claude/skills など）・リポジトリの持ち主・リポジトリ名から機械的に判定したもの。
+// .agents/skills は複数のツールが共通で読む置き場所なので、判定には使わない（packages/pipeline/02_parse.py）。
+// 動作を確かめたものではないので、「対応」とは書かない。
 export const VENDOR_LABELS: Record<string, string> = {
-  claude: "Anthropic Claude",
-  openai: "OpenAI",
-  gemini: "Google Gemini",
-  opencode: "OpenCode",
-  generic: "汎用",
+  claude: "Claude 向け",
+  openai: "Codex 向け",
+  gemini: "Gemini 向け",
+  opencode: "OpenCode 向け",
+  generic: "ツール指定なし",
 };
+
+/** 絞り込みの見出しなどに使う、この区分の名前 */
+export const VENDOR_GROUP_LABEL = "想定ツール";
+
+/** この区分が何を表すかの説明。区分を出す画面に添える */
+export const VENDOR_NOTE =
+  "想定ツールは、置き場所（.claude/skills など）・リポジトリの持ち主・リポジトリ名から機械的に判定した「どのツール向けに公開されたか」です。手がかりが無いものは「ツール指定なし」としています。Agent Skills は共通の形式なので、対応するほかのツールでも読み込めます。ほかのツールでの動作は、このサイトでは確かめていません。";
 
 export type Stats = {
   totalSkills: number;
@@ -673,7 +686,7 @@ export type RankedResult = {
 };
 
 /**
- * 品質スコア順のランキング。カテゴリ・対応AIで絞れる。
+ * 品質スコア順のランキング。カテゴリ・想定ツールで絞れる。
  * 同じリポジトリのスキルは perRepo 件まで。
  */
 export async function getRankedSkills(opts: {
@@ -1019,7 +1032,7 @@ export const SEARCH_SORT_CAP = 1000;
  * - 語なし: 条件に合う全件を、指定の順（既定は品質スコア順）で。
  * - 語あり・関連度順: 検索エンジンの順。
  * - 語あり・並べ替えあり: 関連度の高い順に SEARCH_SORT_CAP 件までを取り、その中で並べ替える。
- * カテゴリ・対応AIの件数は、その項目自身の絞り込みを外して数える（選び直せるように）。
+ * カテゴリ・想定ツールの件数は、その項目自身の絞り込みを外して数える（選び直せるように）。
  */
 export async function searchSkillsAdvanced(
   query: string,

@@ -784,4 +784,28 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 
 ### 残っているもの
 - GitHub の Secrets（3 つ）は、依頼者が入れる。入るまで定期実行は最初の確認で止まる。入ったら、手動の `check`（見積もりだけ）で GitHub 上の動きを 1 回確かめる。
-- スキルごとの「対応AI: Anthropic Claude」の表示（置き場所から機械的に付けたもの。8,717 件）を、事実どおりの書き方に直すかどうかは、依頼者の返事待ち。
+- スキルごとの「対応AI」の表示は、下の「「対応AI」の表示の直し」で対応。
+
+## 「対応AI」の表示の直し（2026-12-10）
+依頼者の OK を受けて、作業ブランチ `fix/vendor-label` で実施。本番への反映（main へのマージとデータの付け直し）は OK 待ち。
+
+### 分かったこと
+- スキルごとの「対応AI: Anthropic Claude」などは、動作を確かめた結果ではなく、置き場所・リポジトリの持ち主・リポジトリ名から機械的に付けた区分だった。Agent Skills は共通の形式（agentskills.io）で、対応するツールならどれでも読み込める。「対応AI」という書き方は事実と合わない。
+- さらに、本番の索引で「claude」が付いている ALSEL 以外のスキルのうち 6,400 件あまりは、いまの判定規則に当てはめると何のツール向けとも言えない（例: `skills/名前/SKILL.md` に置かれただけのもの）。なぜ「claude」が付いたのかは、リポジトリの記録からは分からなかった。
+- 判定規則は `.agents/skills/` を「OpenAI」としていたが、agentskills.io の説明では、ここは複数のツールが共通で読む置き場所（2026-12-10 に確認）。このサイトの解説ページも、Codex・Gemini CLI・GitHub Copilot の置き場所として書いている。
+
+### 直したこと（コード）
+- 表示名を変えた: 「対応AI」→「想定ツール」。「Anthropic Claude」→「Claude 向け」、「OpenAI」→「Codex 向け」、「Google Gemini」→「Gemini 向け」、「OpenCode」→「OpenCode 向け」、「汎用」→「ツール指定なし」。
+- 区分の意味（機械的に判定したもの。ほかのツールでの動作は確かめていない）を、トップページ・検索の絞り込み・スキルページの札に添えた。
+- スキルページの meta description の先頭「◯◯ 対応のAgent Skill。」を「◯◯ 向けの Agent Skill。」に。区分が無いものは「Agent Skills 形式のスキル。」（以前は「Claude / OpenAI Codex / Gemini CLI 対応」と書いていた）。
+- 一覧のカードは、区分が無いものには札を出さない。
+- 判定規則から `.agents/skills/` → OpenAI を外した（`02_parse.py`・`01_collect_skills.py`）。テスト `test_vendor.py` を足した。
+- Codex の解説ページ: 「Codex 向け」と判定できるのは OpenAI 自身のリポジトリのものがほとんどになるので、同じリポジトリ 2 件までの上限を外し、その旨をページに書いた。
+
+### データの付け直し（未実施・OK 待ち）
+`scripts/site_fix/relabel_vendor.py`。いまの判定規則を全件に当て直し、食い違うものだけ `vendor` を書き換える（1 項目の部分更新。件数は変わらない。ALSEL 独自は触らない）。計画（読むだけ）の結果:
+
+- 書き換え 7,183 件（claude→指定なし 6,357、openai→指定なし 769、claude→gemini 35、claude→opencode 14、ほか 8）。
+- サイトに表示中の件数: Claude 向け 8,529 → 3,473 / Codex 向け 398 → 35 / Gemini 向け 291 → 313 / OpenCode 向け 17 → 30 / ツール指定なし 8,424 → 13,808。
+- 書き換える前の値は `data/site_fix/vendor-20261210/before.jsonl`。戻すときは `relabel_vendor.py rollback --dir data/site_fix/vendor-20261210`。
+

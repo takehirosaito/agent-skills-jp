@@ -13,7 +13,9 @@ import {
   getAlselEcSkills,
   getNewSkills,
   getTopicCounts,
+  VENDOR_GROUP_LABEL,
   VENDOR_LABELS,
+  VENDOR_NOTE,
 } from "@/lib/meilisearch";
 import {
   ALSEL_EC_CATEGORIES,
@@ -42,7 +44,7 @@ const TOOL_GUIDES = [
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
   const countText = skillCountText(stats.totalSkills);
-  const description = `Agent Skills（Claude Skills・Claude Code Skills・Codex Skills など）${countText}を、日本語で検索できる一覧サイト。用途・カテゴリ・対応AIから探せて、日本語の説明と入れ方を確認できます。`;
+  const description = `Agent Skills（Claude Skills・Claude Code Skills・Codex Skills など）${countText}を、日本語で検索できる一覧サイト。用途・カテゴリ・想定ツールから探せて、日本語の説明と入れ方を確認できます。`;
   return {
     // トップは title.template を適用させないため absolute を使う
     title: { absolute: SITE_DEFAULT_TITLE },
@@ -149,7 +151,7 @@ export default async function HomePage() {
     },
     {
       q: "このサイトでは何ができますか？",
-      a: `公開されている Agent Skills ${countText}を、日本語で検索できます。それぞれのスキルに日本語の説明を付けていて、用途・カテゴリ・対応AIから絞り込めます。ライセンスが MIT・Apache-2.0 などのスキルは、本文の日本語訳をこのサイトで読めて、ダウンロードもできます。`,
+      a: `公開されている Agent Skills ${countText}を、日本語で検索できます。それぞれのスキルに日本語の説明を付けていて、用途・カテゴリ・想定ツールから絞り込めます。ライセンスが MIT・Apache-2.0 などのスキルは、本文の日本語訳をこのサイトで読めて、ダウンロードもできます。`,
     },
     {
       q: "スキルはどうやって入れますか？",
@@ -190,7 +192,7 @@ export default async function HomePage() {
           <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
             Claude・Claude Code・Codex などで使えるスキル{" "}
             <strong className="text-slate-900">{countText}</strong>
-            を収録。日本語の説明つきで、用途・カテゴリ・対応AIから探せます。
+            を収録。日本語の説明つきで、用途・カテゴリ・想定ツールから探せます。
           </p>
           <SearchBar />
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
@@ -330,7 +332,7 @@ export default async function HomePage() {
             ))}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-slate-500">対応AIで絞り込む:</span>
+            <span className="text-slate-500">{VENDOR_GROUP_LABEL}で絞り込む:</span>
             {["claude", "openai", "gemini", "opencode", "generic"]
               .sort((a, b) => (stats.byVendor[b] ?? 0) - (stats.byVendor[a] ?? 0))
               .map((v) => (
@@ -348,7 +350,7 @@ export default async function HomePage() {
               ))}
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            ※「汎用」は、対応エージェントが SKILL.md 内で明示されていない、または複数エージェントで利用できるスキルです。
+            ※ {VENDOR_NOTE}
           </p>
         </div>
       </section>

@@ -8,6 +8,7 @@ import {
   getStats,
   isSortKey,
   CATEGORY_LABELS,
+  VENDOR_GROUP_LABEL,
   VENDOR_LABELS,
   SORT_OPTIONS,
   type SortKey,
@@ -128,7 +129,7 @@ export default async function DirectoryPage({
       </h1>
       <p className="mt-2 text-slate-600">
         全 <strong className="text-slate-900">{result.total.toLocaleString()}</strong> 件
-        {state.vendor && <> · 対応AI: {VENDOR_LABELS[state.vendor]}</>}
+        {state.vendor && <> · {VENDOR_GROUP_LABEL}: {VENDOR_LABELS[state.vendor]}</>}
         {state.category && <> · カテゴリ: {CATEGORY_LABELS[state.category]}</>}
         。ALSEL独自スキルを先頭に、そのあとは
         {SORT_OPTIONS[state.sort].label}に並べています。

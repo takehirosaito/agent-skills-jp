@@ -8,7 +8,9 @@ import {
   searchSkillsAdvanced,
   isSortKey,
   CATEGORY_LABELS,
+  VENDOR_GROUP_LABEL,
   VENDOR_LABELS,
+  VENDOR_NOTE,
   SORT_OPTIONS,
   SEARCH_SORT_CAP,
   type SearchSort,
@@ -95,7 +97,7 @@ export async function generateMetadata({
   const title = state.q ? `「${state.q}」の検索結果` : "スキルを検索・絞り込み";
   const description = state.q
     ? `「${state.q}」を含む Agent Skills を Agent Skills by ALSEL から検索した結果一覧。`
-    : "Agent Skills を日本語で検索。カテゴリ・対応AI・ライセンスで絞り込み、品質スコア順・スター数順・新着順に並べ替えられます。";
+    : "Agent Skills を日本語で検索。カテゴリ・想定ツール・ライセンスで絞り込み、品質スコア順・スター数順・新着順に並べ替えられます。";
   // 条件の組み合わせで似たページが大量にできるので、canonical は /search にそろえ、
   // 条件つきのページは検索エンジンに登録させない（リンクはたどらせる）
   const url = canonical("/search");
@@ -182,7 +184,7 @@ function FilterPanel({
         ))}
       </div>
       <div>
-        <p className={groupTitle}>対応AI</p>
+        <p className={groupTitle} title={VENDOR_NOTE}>{VENDOR_GROUP_LABEL}</p>
         <FilterLink
           href={hrefWith(state, { vendor: undefined })}
           active={!state.vendor}
@@ -250,7 +252,7 @@ export default async function SearchPage({
   }
   if (state.vendor) {
     chips.push({
-      label: `対応AI: ${VENDOR_LABELS[state.vendor]}`,
+      label: `${VENDOR_GROUP_LABEL}: ${VENDOR_LABELS[state.vendor]}`,
       href: hrefWith(state, { vendor: undefined }),
     });
   }
@@ -284,7 +286,7 @@ export default async function SearchPage({
           <details className="mb-4 rounded-xl border border-slate-200 bg-white lg:hidden">
             <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-bold text-slate-800">
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              絞り込み（カテゴリ・対応AI・条件）
+              絞り込み（カテゴリ・想定ツール・条件）
               {chips.length > 0 && (
                 <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
                   {chips.length}
