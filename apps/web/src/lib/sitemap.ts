@@ -7,6 +7,7 @@ import {
 } from "@/lib/meilisearch";
 import { SITE_URL } from "@/lib/seo";
 import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
+import { TOPICS } from "@/lib/topics";
 
 // sitemap.xml の中身を作る。配信は app/sitemap.xml/route.ts。
 
@@ -37,6 +38,7 @@ export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "", priority: 1.0 },
     { path: "/directory", priority: 0.7 },
     { path: "/category", priority: 0.7 },
+    { path: "/topic", priority: 0.7 },
     { path: "/new", priority: 0.7 },
     { path: "/new/all", priority: 0.6 },
     { path: "/alsel-ec-skills", priority: 0.7 },
@@ -68,6 +70,14 @@ export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     ...Object.keys(CATEGORY_LABELS).map((slug) => `/ranking/${slug}`),
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+    ...(latest ? { lastModified: latest } : {}),
+  }));
+
+  // 用途・ツール別のページ（一覧の中身は収録データで変わる）
+  const topicUrls: MetadataRoute.Sitemap = TOPICS.map((t) => ({
+    url: `${SITE_URL}/topic/${t.slug}`,
     changeFrequency: "weekly" as const,
     priority: 0.7,
     ...(latest ? { lastModified: latest } : {}),
@@ -105,5 +115,12 @@ export async function buildSitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  return [...dataPages, ...textPages, ...guideUrls, ...categoryUrls, ...skillUrls];
+  return [
+    ...dataPages,
+    ...textPages,
+    ...guideUrls,
+    ...topicUrls,
+    ...categoryUrls,
+    ...skillUrls,
+  ];
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
+import { Faq, type FaqItem } from "@/components/Faq";
 import {
   GuideHeader,
   GuideSection,
@@ -12,6 +13,7 @@ import {
 import { getRankedSkills, getStats } from "@/lib/meilisearch";
 import {
   DOCS_CHECKED_LABEL,
+  DOCS_RECHECKED,
   breadcrumbJsonLd,
   guideMetadata,
   itemListJsonLd,
@@ -22,7 +24,7 @@ import { skillCountText } from "@/lib/site-copy";
 export const revalidate = 86400;
 
 const PATH = "/guide/agent-skills-toha";
-const TITLE = "Agent Skills とは｜しくみ・SKILL.md・対応ツール";
+const TITLE = "Agent Skills（Claude Skills）とは｜しくみ・SKILL.md・対応ツール";
 const H1 = "Agent Skills とは";
 const DESCRIPTION =
   "Agent Skills は、AIエージェントに仕事のやり方を足すための共通形式です。フォルダの中身、SKILL.md の決まり、読み込まれ方、対応しているツールと置き場所を、公式ドキュメントをもとに整理しました。";
@@ -33,6 +35,25 @@ const CRUMBS = [
 const LIMIT = 10;
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
+
+const FAQ: FaqItem[] = [
+  {
+    q: "Agent Skills と Claude Skills は違うものですか？",
+    a: "同じ形式を指しています。Agent Skills は、もとは Anthropic が Claude 向けに作り、いまはオープンな標準として公開されている形式の名前です。Claude で使うスキルを Claude Skills と呼ぶことがありますが、中身は同じ SKILL.md のフォルダです。",
+  },
+  {
+    q: "スキルの中身は何ですか？",
+    a: "SKILL.md というファイルが入ったフォルダです。SKILL.md には、スキルの名前（name）と説明（description）、AI に読ませる手順を書きます。必要に応じて、スクリプト、参考資料、テンプレートなどのファイルを足します。",
+  },
+  {
+    q: "スキルをたくさん入れると、AI の動きは重くなりますか？",
+    a: "スキルは段階的に読み込まれます。はじめに読まれるのは名前と説明だけで、本文は、頼まれた仕事がスキルの説明に合ったときに読まれます。使わないスキルの本文は読まれません。",
+  },
+  {
+    q: "どのツールで使えますか？",
+    a: "agentskills.io の対応ツール一覧には、Claude Code、Claude、ChatGPT・Codex、Gemini CLI、Cursor、GitHub Copilot、VS Code、OpenCode などが載っています。スキルを置くフォルダは、ツールごとに決まっています。",
+  },
+];
 
 export default async function Page() {
   const [stats, ranked] = await Promise.all([
@@ -153,8 +174,17 @@ export default async function Page() {
                 </td>
               </tr>
               <tr>
+                <td>GitHub Copilot</td>
+                <td>
+                  <code>~/.copilot/skills</code> または <code>~/.agents/skills</code>
+                </td>
+                <td>
+                  <code>.github/skills</code>、<code>.claude/skills</code>、<code>.agents/skills</code> のどれか
+                </td>
+              </tr>
+              <tr>
                 <td>Claude（アプリ）</td>
-                <td colSpan={2}>フォルダには置かず、アプリの「Customize」→「Skills」からスキルの ZIP をアップロードする</td>
+                <td colSpan={2}>フォルダには置かず、アプリの画面からスキルの ZIP をアップロードする</td>
               </tr>
             </tbody>
           </table>
@@ -162,16 +192,24 @@ export default async function Page() {
         <Prose>
           <p className="mt-4">
             くわしい手順は、
-            <Link href="/guide/claude-code-skills">Claude Code のスキル</Link>、
-            <Link href="/guide/codex-skills">Codex のスキル</Link>、
-            <Link href="/guide/claude-skills-osusume">Claude のスキル おすすめ一覧</Link>
-            に分けて書いています。
+            <Link href="/guide/claude-skills-tsukaikata">Claude Skills の使い方</Link>、
+            <Link href="/guide/claude-code-skills">Claude Code Skills 一覧・使い方</Link>、
+            <Link href="/guide/codex-skills">Codex Skills 一覧・使い方</Link>、
+            <Link href="/guide/github-copilot-skills">GitHub Copilot の Agent Skills</Link>、
+            <Link href="/guide/gemini-cli-skills">Gemini CLI の Agent Skills</Link>
+            に分けて書いています。作り方は <Link href="/guide/claude-skills-tsukurikata">Claude Skills の作り方</Link>、MCP などとの違いは{" "}
+            <Link href="/guide/skills-mcp-chigai">Agent Skills と MCP の違い</Link> へ。
           </p>
           <p>
             Gemini CLI の公式サイトには、無料枠と Google One の利用者向けには 2026年6月18日に Antigravity CLI に置き換わった、という案内が出ています。Gemini CLI を使う場合は、自分の契約で使えるかを公式サイトで確認してください。
           </p>
         </Prose>
-        <OfficialSources keys={["spec", "specDetail", "claudeCode", "codex", "gemini", "claudeHelpUse"]} />
+        <OfficialSources
+          keys={["spec", "specDetail", "claudeCode", "codex", "gemini", "copilotConcept", "claudeHelpUse"]}
+        />
+        <p className="mt-2 text-sm text-slate-500">
+          GitHub Copilot の行と、Claude（アプリ）の行は、{DOCS_RECHECKED.label}に確認した内容です。
+        </p>
       </GuideSection>
 
       <GuideSection title="このサイトでできること">
@@ -209,6 +247,10 @@ export default async function Page() {
           </Link>
         </p>
       </GuideSection>
+
+      <div className="mt-12">
+        <Faq items={FAQ} />
+      </div>
 
       <OtherGuides current={PATH} />
     </main>

@@ -16,9 +16,19 @@ import {
   shouldHideTranslation,
 } from "@/components/TranslationNotice";
 import { BodyToggle } from "@/components/BodyToggle";
-import { skillMetaDescription, skillPageTitle, stripCredit } from "@/lib/text";
+import {
+  skillHeadline,
+  skillMetaDescription,
+  skillPageTitle,
+  stripCredit,
+} from "@/lib/text";
 import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { Breadcrumbs } from "@/components/guide/GuideParts";
+import { TopicIcon } from "@/components/TopicIcon";
+import { breadcrumbJsonLd as buildBreadcrumbJsonLd } from "@/lib/guide";
+import { topicsForSkill } from "@/lib/topics";
+import { Star } from "lucide-react";
 
 export const revalidate = 86400;
 
@@ -108,20 +118,16 @@ export default async function SkillPage({ params }: { params: Params }) {
     !hideJa &&
     !!skill.content_full_ja?.trim();
 
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "ホーム", item: SITE_URL },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: categoryLabel,
-        item: canonical(`/category/${skill.category}`),
-      },
-      { "@type": "ListItem", position: 3, name: skill.name, item: url },
-    ],
-  };
+  const crumbs = [
+    { name: "カテゴリ一覧", path: "/category" },
+    { name: categoryLabel, path: `/category/${skill.category}` },
+    { name: skill.name, path: `/skill/${skill.slug}` },
+  ];
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(crumbs);
+  // スキル名（英語が多い）の下に出す、日本語の一言説明
+  const { headline } = skillHeadline(skill);
+  // このスキルに当てはまる用途・ツール別のページ
+  const topics = topicsForSkill(skill, 6);
 
   const softwareJsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -144,54 +150,74 @@ export default async function SkillPage({ params }: { params: Params }) {
   };
 
   return (
-    <main className="max-w-4xl mx-auto py-12 px-6">
+    <main className="mx-auto max-w-4xl px-4 py-8 md:px-6">
       <JsonLd data={[breadcrumbJsonLd, softwareJsonLd]} />
-      {/* パンくず */}
-      <nav className="text-sm text-slate-500 mb-6">
-        <Link href="/" className="hover:underline">
-          ホーム
-        </Link>{" "}
-        /{" "}
-        <Link href={`/category/${skill.category}`} className="hover:underline">
-          {categoryLabel}
-        </Link>{" "}
-        / {skill.name}
-      </nav>
+      <Breadcrumbs crumbs={crumbs} />
 
       {/* タイトル */}
-      <header className="mb-8">
-        <div className="flex items-center gap-3 mb-3 flex-wrap">
+      <header className="mb-8 mt-6">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           {skill.is_original && (
             <span
-              className="px-2 py-1 text-xs font-bold rounded-full text-white"
+              className="rounded-full px-2.5 py-1 text-xs font-bold text-white"
               style={{ backgroundColor: "#C9A84C" }}
               title="株式会社ALSEL のオリジナルスキル"
             >
               ALSEL独自
             </span>
           )}
-          <span className="px-2 py-1 text-xs font-medium rounded-full bg-blue-100 text-blue-800">
-            {vendorLabel}
-          </span>
-          <span className="px-2 py-1 text-xs font-medium rounded-full bg-slate-100 text-slate-800">
+          <Link
+            href={`/category/${skill.category}`}
+            className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-800 hover:bg-blue-100"
+          >
             {categoryLabel}
+          </Link>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800">
+            対応AI: {vendorLabel}
           </span>
           {!skill.is_original && (
             <span
-              className="text-xs text-slate-500"
+              className="inline-flex items-center gap-1 text-xs text-slate-500"
               title="このスキルが属する GitHub リポジトリ全体の Star 数。スキル単体の評価ではありません"
             >
-              ⭐ リポ {(skill.github_stars ?? 0).toLocaleString()}
+              <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              リポ {(skill.github_stars ?? 0).toLocaleString()}
             </span>
           )}
-          <span className="text-xs text-slate-500">
-            品質スコア {skill.quality_score}/100
-          </span>
+          {!skill.is_original && (
+            <span className="text-xs text-slate-500">
+              品質スコア {skill.quality_score}/100
+            </span>
+          )}
         </div>
-        <h1 className="text-4xl font-bold mb-4">{skill.name}</h1>
-        <p className="text-lg text-slate-700 leading-relaxed whitespace-pre-wrap">
+        <h1 className="mb-4">
+          <span className="block break-words text-3xl font-bold leading-tight md:text-4xl">
+            {skill.name}
+          </span>
+          {headline && (
+            <span className="mt-2 block text-lg font-bold leading-snug text-slate-700 md:text-xl">
+              {headline}
+            </span>
+          )}
+        </h1>
+        <p className="text-base leading-relaxed text-slate-700 whitespace-pre-wrap md:text-lg">
           {skill.description_ja || skill.description_original}
         </p>
+        {topics.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-slate-500">関連する用途・ツール:</span>
+            {topics.map((t) => (
+              <Link
+                key={t.slug}
+                href={`/topic/${t.slug}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-slate-700 hover:border-blue-400 hover:text-blue-700"
+              >
+                <TopicIcon name={t.icon} className="h-3.5 w-3.5" />
+                {t.label}
+              </Link>
+            ))}
+          </div>
+        )}
       </header>
 
       <TranslationNotice
@@ -346,7 +372,7 @@ export default async function SkillPage({ params }: { params: Params }) {
           <p className="text-sm text-slate-500 mb-6">
             スキル名の語が近いものを、同じカテゴリを優先して並べています。
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {related.map((s) => (
               <SkillCard key={s.id} skill={s} />
             ))}
@@ -369,7 +395,7 @@ export default async function SkillPage({ params }: { params: Params }) {
               {categoryLabel}のスキルをすべて見る →
             </Link>
           </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {sameCategory.map((s) => (
               <SkillCard key={s.id} skill={s} />
             ))}
@@ -395,6 +421,18 @@ export default async function SkillPage({ params }: { params: Params }) {
           className="text-blue-600 hover:underline"
         >
           {categoryLabel}のスキル一覧 →
+        </Link>
+        {topics.slice(0, 3).map((t) => (
+          <Link
+            key={t.slug}
+            href={`/topic/${t.slug}`}
+            className="text-blue-600 hover:underline"
+          >
+            {t.label}のスキル一覧 →
+          </Link>
+        ))}
+        <Link href="/topic" className="text-blue-600 hover:underline">
+          用途・ツール別に探す →
         </Link>
         <Link href="/guide/agent-skills-toha" className="text-blue-600 hover:underline">
           Agent Skills とは →

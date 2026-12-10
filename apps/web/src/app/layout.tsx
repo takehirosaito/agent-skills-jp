@@ -18,6 +18,16 @@ import {
   ORG_LOGO_URL,
 } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
+import { Search } from "lucide-react";
+
+const HEADER_NAV = [
+  { href: "/category", label: "カテゴリ" },
+  { href: "/topic", label: "用途・ツール別" },
+  { href: "/ranking", label: "ランキング" },
+  { href: "/new", label: "新着" },
+  { href: "/guide", label: "ガイド" },
+  { href: "/directory", label: "全スキル" },
+];
 
 // プレビューのデプロイでは計測タグを読み込まない（確認中の操作が本番の集計に混ざるため）
 const GA_ID = process.env.VERCEL_ENV === "preview" ? undefined : process.env.NEXT_PUBLIC_GA_ID;
@@ -118,39 +128,63 @@ export default async function RootLayout({
     <html lang="ja" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-white text-slate-900">
         <JsonLd data={[websiteJsonLd, organizationJsonLd]} />
-        <header className="border-b border-slate-200 bg-white sticky top-0 z-10">
-          <div className="max-w-6xl mx-auto px-4 md:px-6 py-2 flex items-center justify-between gap-3 md:gap-4">
-            <Link
-              href="/"
-              className="flex items-center hover:opacity-80 shrink-0"
-              aria-label="Agent Skills by ALSEL — ホームへ"
+        <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+          <div className="mx-auto max-w-6xl px-4 md:px-6">
+            <div className="flex items-center gap-3 py-2 lg:gap-6">
+              <Link
+                href="/"
+                className="flex shrink-0 items-center hover:opacity-80"
+                aria-label="Agent Skills by ALSEL — ホームへ"
+              >
+                <Image
+                  src="/logo.svg"
+                  alt="Agent Skills by ALSEL"
+                  width={1672}
+                  height={500}
+                  priority
+                  className="h-9 w-auto sm:h-11"
+                />
+              </Link>
+              {/* どのページからでも検索できるように、ヘッダーに検索窓を置く（JavaScript なしで動く普通のフォーム） */}
+              <form
+                action="/search"
+                method="get"
+                role="search"
+                className="relative ml-auto min-w-0 flex-1 sm:max-w-sm lg:ml-0 lg:max-w-md"
+              >
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  name="q"
+                  aria-label="スキルを検索"
+                  placeholder="スキルを検索（例: PDF、楽天、レビュー）"
+                  className="w-full rounded-full border border-slate-300 bg-slate-50 py-2 pl-9 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
+                />
+              </form>
+              <nav
+                aria-label="メインメニュー"
+                className="ml-auto hidden items-center gap-5 whitespace-nowrap text-sm text-slate-600 lg:flex"
+              >
+                {HEADER_NAV.map((n) => (
+                  <Link key={n.href} href={n.href} className="hover:text-slate-900">
+                    {n.label}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+            {/* 狭い画面では、メニューを2段目に横並び（はみ出す分は横にスクロール） */}
+            <nav
+              aria-label="メインメニュー"
+              className="-mx-4 flex gap-5 overflow-x-auto whitespace-nowrap px-4 pb-2 text-sm text-slate-600 lg:hidden"
             >
-              <Image
-                src="/logo.svg"
-                alt="Agent Skills by ALSEL"
-                width={1672}
-                height={500}
-                priority
-                className="h-9 sm:h-12 md:h-14 w-auto"
-              />
-            </Link>
-            {/* スマホ幅では文字を小さくし、About は省く（フッターにある） */}
-            <nav className="flex items-center gap-3 md:gap-6 text-xs sm:text-sm text-slate-600 whitespace-nowrap">
-              <Link href="/directory" className="hover:text-slate-900">
-                ディレクトリ
-              </Link>
-              <Link href="/category" className="hover:text-slate-900">
-                カテゴリ
-              </Link>
-              <Link href="/new" className="hover:text-slate-900">
-                新着
-              </Link>
-              <Link href="/guide" className="hover:text-slate-900">
-                まとめ
-              </Link>
-              <Link href="/about" className="hidden sm:inline hover:text-slate-900">
-                About
-              </Link>
+              {HEADER_NAV.map((n) => (
+                <Link key={n.href} href={n.href} className="hover:text-slate-900">
+                  {n.label}
+                </Link>
+              ))}
             </nav>
           </div>
         </header>
@@ -185,6 +219,12 @@ export default async function RootLayout({
                 </Link>
                 <Link href="/directory" className="hover:text-slate-900">
                   全スキル一覧
+                </Link>
+                <Link href="/category" className="hover:text-slate-900">
+                  カテゴリ一覧
+                </Link>
+                <Link href="/topic" className="hover:text-slate-900">
+                  用途・ツール別に探す
                 </Link>
                 <Link href="/new" className="hover:text-slate-900">
                   新着スキル

@@ -1,40 +1,92 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SkillCard } from "@/components/SkillCard";
+import { Pagination } from "@/components/Pagination";
+import { Breadcrumbs } from "@/components/guide/GuideParts";
 import {
-  listSkills,
+  listSkillsPaged,
   getStats,
+  isSortKey,
   CATEGORY_LABELS,
   VENDOR_LABELS,
+  SORT_OPTIONS,
+  type SortKey,
 } from "@/lib/meilisearch";
 import { skillCountText } from "@/lib/site-copy";
-import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
+import { SITE_NAME, canonical } from "@/lib/seo";
+import { breadcrumbJsonLd } from "@/lib/guide";
 import { JsonLd } from "@/components/JsonLd";
 
-export const revalidate = 300;
+const PER_PAGE = 60;
 
-const PER_PAGE = 50;
+type RawParams = {
+  vendor?: string | string[];
+  category?: string | string[];
+  page?: string | string[];
+  sort?: string | string[];
+};
+type SearchParams = Promise<RawParams>;
 
-type SearchParams = Promise<{
-  vendor?: string;
-  category?: string;
-  page?: string;
-  sort?: string;
-}>;
+type State = { vendor?: string; category?: string; sort: SortKey; page: number };
 
-export async function generateMetadata(): Promise<Metadata> {
+function one(v: string | string[] | undefined): string | undefined {
+  return Array.isArray(v) ? v[0] : v;
+}
+
+// 前の URL（sort=quality_score:desc など）も読めるようにする
+const OLD_SORT: Record<string, SortKey> = {
+  "quality_score:desc": "quality",
+  "github_stars:desc": "stars",
+  "last_updated:desc": "new",
+};
+
+function readState(sp: RawParams): State {
+  const vendor = one(sp.vendor);
+  const category = one(sp.category);
+  const sortRaw = one(sp.sort);
+  const sort: SortKey = isSortKey(sortRaw) ? sortRaw : (OLD_SORT[sortRaw ?? ""] ?? "quality");
+  return {
+    vendor: vendor && VENDOR_LABELS[vendor] ? vendor : undefined,
+    category: category && CATEGORY_LABELS[category] ? category : undefined,
+    sort,
+    page: Math.min(1000, Math.max(1, parseInt(one(sp.page) ?? "1", 10) || 1)),
+  };
+}
+
+function hrefWith(state: State, change: Partial<State>): string {
+  const next = { ...state, page: 1, ...change };
+  const params = new URLSearchParams();
+  if (next.vendor) params.set("vendor", next.vendor);
+  if (next.category) params.set("category", next.category);
+  if (next.sort !== "quality") params.set("sort", next.sort);
+  if (next.page > 1) params.set("page", String(next.page));
+  const qs = params.toString();
+  return qs ? `/directory?${qs}` : "/directory";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const state = readState(await searchParams);
   const stats = await getStats();
   const countText = skillCountText(stats.totalSkills);
-  const title = "ディレクトリ";
-  const description = `Agent Skills by ALSEL に収録された全 ${countText}のスキルを、品質スコア・GitHub Star・更新日でソートして一覧表示。Claude、OpenAI、Gemini、OpenCode 対応のスキルから絞り込み検索できます。`;
+  // 絞り込み・並べ替えをしたページは登録させない。ページ送りだけのページは、それぞれを登録の対象にする
+  const filtered = !!state.vendor || !!state.category || state.sort !== "quality";
+  const pageNote = state.page > 1 ? `（${state.page}ページ目）` : "";
+  const title = `Agent Skills 一覧｜全スキルを品質スコア順に${pageNote}`;
+  const description = `Agent Skills by ALSEL に収録している全 ${countText}のスキルの一覧${pageNote}。日本語の説明つきで、品質スコア順・スター数順・新着順に並べ替えられます。`;
+  const url = canonical(filtered ? "/directory" : hrefWith(state, { page: state.page }));
   return {
     title,
     description,
-    alternates: { canonical: canonical("/directory") },
+    alternates: { canonical: url },
+    robots: filtered ? { index: false, follow: true } : undefined,
     openGraph: {
       title: `${title} | ${SITE_NAME}`,
       description,
-      url: canonical("/directory"),
+      url,
       siteName: SITE_NAME,
       type: "website",
       locale: "ja_JP",
@@ -52,129 +104,81 @@ export default async function DirectoryPage({
 }: {
   searchParams: SearchParams;
 }) {
-  const sp = await searchParams;
-  const page = Math.max(1, parseInt(sp.page ?? "1", 10) || 1);
-  const sort = sp.sort ?? "quality_score:desc";
-  const result = await listSkills({
-    vendor: sp.vendor,
-    category: sp.category,
-    sort,
-    limit: PER_PAGE,
-    offset: (page - 1) * PER_PAGE,
+  const state = readState(await searchParams);
+  const result = await listSkillsPaged({
+    vendor: state.vendor,
+    category: state.category,
+    sort: state.sort,
+    page: state.page,
+    perPage: PER_PAGE,
   });
-
-  const totalPages = Math.max(1, Math.ceil(result.total / PER_PAGE));
-
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      {
-        "@type": "ListItem",
-        position: 1,
-        name: "ホーム",
-        item: SITE_URL,
-      },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "ディレクトリ",
-        item: canonical("/directory"),
-      },
-    ],
-  };
+  const crumbs = [{ name: "全スキル一覧", path: "/directory" }];
 
   return (
-    <main className="max-w-6xl mx-auto py-10 px-6">
-      <JsonLd data={breadcrumbJsonLd} />
-      <h1 className="text-3xl font-bold mb-2">ディレクトリ</h1>
-      <p className="text-slate-600 mb-6">
-        全 <strong>{result.total.toLocaleString()}</strong> 件
-        {sp.vendor && <> · ベンダー: {VENDOR_LABELS[sp.vendor] ?? sp.vendor}</>}
-        {sp.category && <> · カテゴリ: {CATEGORY_LABELS[sp.category] ?? sp.category}</>}
+    <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 className="mt-4 text-2xl font-bold md:text-3xl">
+        Agent Skills 一覧
+        {state.page > 1 && (
+          <span className="ml-2 text-base font-normal text-slate-500">
+            {state.page}ページ目
+          </span>
+        )}
+      </h1>
+      <p className="mt-2 text-slate-600">
+        全 <strong className="text-slate-900">{result.total.toLocaleString()}</strong> 件
+        {state.vendor && <> · 対応AI: {VENDOR_LABELS[state.vendor]}</>}
+        {state.category && <> · カテゴリ: {CATEGORY_LABELS[state.category]}</>}
+        。ALSEL独自スキルを先頭に、そのあとは
+        {SORT_OPTIONS[state.sort].label}に並べています。
       </p>
 
-      <div className="flex gap-3 text-sm mb-6 flex-wrap">
-        <SortLink current={sort} value="quality_score:desc" sp={sp}>
-          品質スコア順
-        </SortLink>
-        <SortLink current={sort} value="github_stars:desc" sp={sp}>
-          スター順
-        </SortLink>
-        <SortLink current={sort} value="last_updated:desc" sp={sp}>
-          新着順
-        </SortLink>
+      <div className="mb-6 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-slate-500">並び順:</span>
+          {(Object.keys(SORT_OPTIONS) as SortKey[]).map((k) => (
+            <Link
+              key={k}
+              href={hrefWith(state, { sort: k })}
+              rel={k === "quality" ? undefined : "nofollow"}
+              aria-current={state.sort === k ? "true" : undefined}
+              className={`rounded-full border px-3 py-1 ${
+                state.sort === k
+                  ? "border-slate-900 bg-slate-900 font-bold text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+              }`}
+            >
+              {SORT_OPTIONS[k].label}
+            </Link>
+          ))}
+        </div>
+        <Link href="/search" className="text-blue-700 hover:underline">
+          語で検索・絞り込み →
+        </Link>
+        <Link href="/category" className="text-blue-700 hover:underline">
+          カテゴリから探す →
+        </Link>
+        <Link href="/topic" className="text-blue-700 hover:underline">
+          用途・ツール別に探す →
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {result.hits.map((skill) => (
-          <SkillCard key={skill.id} skill={skill} />
+          <SkillCard key={skill.id} skill={skill} showDate={state.sort === "new"} />
         ))}
       </div>
 
       {result.hits.length === 0 && (
-        <p className="mt-10 text-slate-500 text-center">
-          該当するスキルがありません。
-        </p>
+        <p className="mt-10 text-center text-slate-500">該当するスキルがありません。</p>
       )}
 
-      {/* ページネーション */}
-      {totalPages > 1 && (
-        <nav className="mt-10 flex justify-center gap-2">
-          {Array.from({ length: Math.min(totalPages, 10) }, (_, i) => i + 1).map(
-            (p) => {
-              const params = new URLSearchParams();
-              if (sp.vendor) params.set("vendor", sp.vendor);
-              if (sp.category) params.set("category", sp.category);
-              if (sort !== "quality_score:desc") params.set("sort", sort);
-              if (p !== 1) params.set("page", String(p));
-              const q = params.toString();
-              return (
-                <Link
-                  key={p}
-                  href={`/directory${q ? `?${q}` : ""}`}
-                  className={`px-3 py-1 rounded border ${
-                    p === page
-                      ? "bg-blue-600 text-white border-blue-600"
-                      : "border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  {p}
-                </Link>
-              );
-            },
-          )}
-        </nav>
-      )}
+      <Pagination
+        page={state.page}
+        totalPages={result.totalPages}
+        hrefFor={(p) => hrefWith(state, { page: p })}
+      />
     </main>
-  );
-}
-
-function SortLink({
-  current,
-  value,
-  sp,
-  children,
-}: {
-  current: string;
-  value: string;
-  sp: { vendor?: string; category?: string };
-  children: React.ReactNode;
-}) {
-  const params = new URLSearchParams();
-  if (sp.vendor) params.set("vendor", sp.vendor);
-  if (sp.category) params.set("category", sp.category);
-  params.set("sort", value);
-  return (
-    <Link
-      href={`/directory?${params.toString()}`}
-      className={`px-3 py-1 rounded-full border ${
-        current === value
-          ? "bg-blue-600 text-white border-blue-600"
-          : "border-slate-300 text-slate-600 hover:bg-slate-50"
-      }`}
-    >
-      {children}
-    </Link>
   );
 }

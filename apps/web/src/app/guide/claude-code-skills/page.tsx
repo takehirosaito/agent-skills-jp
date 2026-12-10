@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
+import { Faq, type FaqItem } from "@/components/Faq";
 import {
   GuideHeader,
   GuideSection,
@@ -20,10 +21,10 @@ import {
 export const revalidate = 86400;
 
 const PATH = "/guide/claude-code-skills";
-const TITLE = "Claude Code のスキル｜置き場所・使い方・開発向け一覧";
-const H1 = "Claude Code のスキル";
+const TITLE = "Claude Code Skills 一覧・使い方｜置き場所と開発向けスキル";
+const H1 = "Claude Code Skills 一覧・使い方";
 const DESCRIPTION =
-  "Claude Code でスキルを使うための置き場所、SKILL.md の書き方、呼び出し方、プラグインでの入れ方を公式ドキュメントをもとに整理。開発向けのスキルを品質スコア順に並べた一覧もあります。";
+  "Claude Code のスキル（Claude Code Skills）の使い方を、公式ドキュメントをもとに整理。置き場所、SKILL.md の書き方、呼び出し方、プラグインでの入れ方と、開発向けのスキルを品質スコア順に並べた一覧です。";
 const CRUMBS = [
   { name: "まとめ", path: "/guide" },
   { name: H1, path: PATH },
@@ -32,6 +33,25 @@ const LIMIT = 15;
 const CATEGORIES = ["development", "devops", "security", "ai-development"];
 
 export const metadata = guideMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
+
+const FAQ: FaqItem[] = [
+  {
+    q: "Claude Code のスキルはどこに置きますか？",
+    a: "個人用は ~/.claude/skills/スキル名/SKILL.md、プロジェクト用は .claude/skills/スキル名/SKILL.md です。個人用はそのパソコンのすべてのプロジェクトで使え、プロジェクト用はリポジトリに入れておくとチームで共有できます。",
+  },
+  {
+    q: "スキルはどうやって呼び出しますか？",
+    a: "頼んだ仕事がスキルの説明に合うと、Claude が自分でそのスキルを使います。自分で指定するときは /スキル名 と入力します。",
+  },
+  {
+    q: "カスタムコマンド（スラッシュコマンド）とスキルは別のものですか？",
+    a: "Claude Code のドキュメントでは、カスタムコマンドはスキルに統合されたと説明されています。スキルは /スキル名 で呼び出せます。",
+  },
+  {
+    q: "Claude アプリで使っているスキルは、Claude Code でも使えますか？",
+    a: "Claude のヘルプと Claude Code のドキュメントによると、Claude の設定で有効にしたスキルは、同じ Claude アカウントでサインインした Claude Code（v2.1.273 以降）にも読み込まれます。API キーでサインインしているときなどは同期されません。",
+  },
+];
 
 export default async function Page() {
   const [stats, ranked] = await Promise.all([
@@ -153,6 +173,10 @@ export default async function Page() {
           ))}
         </p>
       </GuideSection>
+
+      <div className="mt-12">
+        <Faq items={FAQ} />
+      </div>
 
       <OtherGuides current={PATH} />
     </main>

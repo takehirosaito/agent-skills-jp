@@ -245,12 +245,21 @@ export function SelectionCriteria({
 }
 
 /** 確認した公式ドキュメントの一覧（確認日つき） */
-export function OfficialSources({ keys }: { keys: (keyof typeof OFFICIAL_DOCS)[] }) {
+export function OfficialSources({
+  keys,
+  checked,
+}: {
+  keys: (keyof typeof OFFICIAL_DOCS)[];
+  /** 確認した日。省くと DOCS_CHECKED_DATE */
+  checked?: { date: string; label: string };
+}) {
+  const date = checked?.date ?? DOCS_CHECKED_DATE;
+  const label = checked?.label ?? DOCS_CHECKED_LABEL;
   return (
     <div className="mt-4 text-sm text-slate-600 border-l-4 border-slate-200 pl-4">
       <p>
         この解説は、下の公式ドキュメントを{" "}
-        <time dateTime={DOCS_CHECKED_DATE}>{DOCS_CHECKED_LABEL}</time>{" "}
+        <time dateTime={date}>{label}</time>{" "}
         に確認して書いています。仕様は変わることがあるので、導入の前に公式の最新の内容を確認してください。
       </p>
       <ul className="mt-2 space-y-1">

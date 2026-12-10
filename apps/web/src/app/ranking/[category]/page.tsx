@@ -10,7 +10,6 @@ import {
   SelectionCriteria,
 } from "@/components/guide/GuideParts";
 import {
-  CATEGORY_ICONS,
   CATEGORY_LABELS,
   getOriginalSkills,
   getRankedSkills,
@@ -81,9 +80,6 @@ export default async function Page({ params }: { params: Params }) {
       />
       <GuideHeader crumbs={crumbs} title={t.h1}>
         <p>
-          <span className="mr-1" aria-hidden="true">
-            {CATEGORY_ICONS[category]}
-          </span>
           カテゴリ「{label}」のスキル{total > 0 ? `（収録 ${total.toLocaleString()} 件）` : ""}
           から、品質スコアの高い順に {ranked.skills.length} 件を並べました。数値で機械的に並べた順位で、中身を動かして確かめた評価ではありません。
         </p>

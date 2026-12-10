@@ -1,24 +1,26 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { CategoryTile } from "@/components/CategoryTile";
+import { CategoryIcon } from "@/components/TopicIcon";
+import { Breadcrumbs } from "@/components/guide/GuideParts";
 import { CATEGORY_LABELS, getCategories } from "@/lib/meilisearch";
-import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
+import { SITE_NAME, canonical } from "@/lib/seo";
+import { breadcrumbJsonLd } from "@/lib/guide";
 import { JsonLd } from "@/components/JsonLd";
 
 export const revalidate = 300;
 
 // カテゴリ数は定義から数える（手で書いた数が実際とずれないように）
 const CATEGORY_COUNT = Object.keys(CATEGORY_LABELS).length;
+const TITLE = "Agent Skills のカテゴリ一覧";
+const DESCRIPTION = `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティング、デザイン、DevOps など、分野別に Agent Skills を探せます。`;
 
 export const metadata: Metadata = {
-  title: "カテゴリ一覧",
-  description:
-    `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティング、デザイン、DevOps など、用途別に Agent Skills を探せます。`,
+  title: TITLE,
+  description: DESCRIPTION,
   alternates: { canonical: canonical("/category") },
   openGraph: {
-    title: `カテゴリ一覧 | ${SITE_NAME}`,
-    description:
-      `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。LLM・AI開発、ソフトウェア開発、データ分析、EC・マーケティングなど、用途別に Agent Skills を探せます。`,
+    title: `${TITLE} | ${SITE_NAME}`,
+    description: DESCRIPTION,
     url: canonical("/category"),
     siteName: SITE_NAME,
     type: "website",
@@ -26,9 +28,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `カテゴリ一覧 | ${SITE_NAME}`,
-    description:
-      `Agent Skills を ${CATEGORY_COUNT} カテゴリで分類。用途別に Agent Skills を探せます。`,
+    title: `${TITLE} | ${SITE_NAME}`,
+    description: DESCRIPTION,
   },
 };
 
@@ -36,42 +37,41 @@ export default async function CategoryIndexPage() {
   const categories = await getCategories();
   const sorted = [...categories].sort((a, b) => b.count - a.count);
   const total = sorted.reduce((sum, c) => sum + c.count, 0);
-
-  const breadcrumbJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "ホーム", item: SITE_URL },
-      {
-        "@type": "ListItem",
-        position: 2,
-        name: "カテゴリ一覧",
-        item: canonical("/category"),
-      },
-    ],
-  };
+  const crumbs = [{ name: "カテゴリ一覧", path: "/category" }];
 
   return (
-    <main className="max-w-6xl mx-auto py-12 px-6">
-      <JsonLd data={breadcrumbJsonLd} />
-      <Link href="/" className="text-sm text-slate-500 hover:underline">
-        ← ホームへ戻る
-      </Link>
-      <h1 className="text-3xl font-bold mt-3 mb-2">カテゴリ一覧</h1>
-      <p className="text-slate-600 mb-10">
+    <main className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
+      <Breadcrumbs crumbs={crumbs} />
+      <h1 className="mb-2 mt-4 text-2xl font-bold md:text-3xl">カテゴリ一覧</h1>
+      <p className="mb-8 text-slate-600">
         全 <strong>{total.toLocaleString()}</strong> 件のスキルを{" "}
-        <strong>{sorted.length}</strong> カテゴリに自動分類しています。気になる分野からスキルを探せます。
+        <strong>{sorted.length}</strong> カテゴリに自動分類しています。用途やツールの名前から探すときは{" "}
+        <Link href="/topic" className="text-blue-700 underline">
+          用途・ツール別
+        </Link>{" "}
+        も使えます。
       </p>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((cat) => (
-          <CategoryTile
+          <Link
             key={cat.slug}
-            name={cat.name}
-            slug={cat.slug}
-            count={cat.count}
-            icon={cat.icon}
-          />
+            href={`/category/${cat.slug}`}
+            className="group flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white">
+              <CategoryIcon slug={cat.slug} className="h-6 w-6" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-lg font-bold leading-snug text-slate-900">
+                {cat.name}
+              </span>
+              <span className="block text-sm text-slate-500">
+                {cat.count.toLocaleString()} 件
+              </span>
+            </span>
+          </Link>
         ))}
       </div>
     </main>
