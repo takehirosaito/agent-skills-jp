@@ -94,13 +94,13 @@ export default async function Page() {
             </thead>
             <tbody className="[&_td]:p-3 [&_td]:border-b [&_td]:border-slate-200 [&_td]:align-top [&_code]:text-[0.9em]">
               <tr>
-                <td className="whitespace-nowrap">個人用（ユーザー）</td>
+                <td className="md:whitespace-nowrap">個人用（ユーザー）</td>
                 <td>
                   <code>~/.gemini/skills/</code> または <code>~/.agents/skills/</code>
                 </td>
               </tr>
               <tr>
-                <td className="whitespace-nowrap">プロジェクト用（ワークスペース）</td>
+                <td className="md:whitespace-nowrap">プロジェクト用（ワークスペース）</td>
                 <td>
                   <code>.gemini/skills/</code> または <code>.agents/skills/</code>
                 </td>

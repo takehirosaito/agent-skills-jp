@@ -78,13 +78,13 @@ export default async function TopicIndexPage() {
               <Link
                 key={t.slug}
                 href={`/topic/${t.slug}`}
-                className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
+                className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white p-3 transition md:gap-3 md:p-4 hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white">
+                <span className="flex h-9 w-9 shrink-0 items-center md:h-10 md:w-10 justify-center rounded-lg bg-blue-50 text-blue-700 group-hover:bg-blue-600 group-hover:text-white">
                   <TopicIcon name={t.icon} className="h-5 w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold leading-snug text-slate-900 md:text-base">
+                  <span className="block break-keep text-[13px] font-bold leading-snug text-slate-900 [overflow-wrap:anywhere] md:text-base">
                     {t.label}
                   </span>
                   {counts[t.slug] ? (

@@ -110,7 +110,23 @@ export default async function Page() {
       </GuideHeader>
 
       <GuideSection title="早見表">
-        <div className="overflow-x-auto">
+        {/* スマホ: 1つずつ積む */}
+        <dl className="space-y-3 md:hidden">
+          {ROWS.map((r) => (
+            <div key={r.name} className="rounded-lg border border-slate-200 bg-white p-4">
+              <dt className="font-bold text-slate-900">{r.name}</dt>
+              <dd className="mt-1 text-sm leading-relaxed text-slate-700">{r.what}</dd>
+              <dd className="mt-2 text-sm leading-relaxed text-slate-600">
+                <span className="mr-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                  向いている場面
+                </span>
+                {r.when}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {/* PC: 表 */}
+        <div className="hidden md:block">
           <table className="w-full text-sm border border-slate-200">
             <thead className="bg-slate-50 text-left">
               <tr>

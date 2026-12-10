@@ -99,13 +99,13 @@ export default async function Page() {
             </thead>
             <tbody className="[&_td]:p-3 [&_td]:border-b [&_td]:border-slate-200 [&_td]:align-top [&_code]:text-[0.9em]">
               <tr>
-                <td className="whitespace-nowrap">プロジェクト用（リポジトリの中）</td>
+                <td className="md:whitespace-nowrap">プロジェクト用（リポジトリの中）</td>
                 <td>
                   <code>.github/skills</code>、<code>.claude/skills</code>、<code>.agents/skills</code> のどれか
                 </td>
               </tr>
               <tr>
-                <td className="whitespace-nowrap">個人用（ホームの中）</td>
+                <td className="md:whitespace-nowrap">個人用（ホームの中）</td>
                 <td>
                   <code>~/.copilot/skills</code> か <code>~/.agents/skills</code>
                 </td>

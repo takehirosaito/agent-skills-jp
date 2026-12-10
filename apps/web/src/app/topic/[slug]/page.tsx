@@ -111,9 +111,11 @@ export default async function TopicPage({ params }: { params: Params }) {
       )}
 
       <section className="mt-8">
-        <h2 className="mb-1 text-xl font-bold">{topic.label}のスキル（品質スコア順）</h2>
+        <h2 className="mb-1 text-xl font-bold">
+          {topic.label}のスキル {result.skills.length} 件
+        </h2>
         <p className="mb-4 text-sm text-slate-500">
-          スキル名に語が入っているものを先に、そのあとに説明文に入っているものを並べています。
+          スキル名に語が入っているものを先に、そのあとに説明文に入っているものを、それぞれ品質スコアの高い順に並べています。
         </p>
         {result.skills.length === 0 ? (
           <p className="text-slate-500">
