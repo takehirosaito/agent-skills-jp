@@ -43,13 +43,19 @@ INDEX_NAME = "skills"
 
 # 検索設定
 SETTINGS = {
+    # title_ja は題の一言説明。vendor は画面に出すのをやめた区分なので、検索の対象にしない
+    # （scripts/site_fix/search_settings.py の SEARCH_SETTINGS と同じ内容にしておく）
     "searchableAttributes": [
         "name",
+        "title_ja",
         "description_ja",
         "description_original",
         "category",
-        "vendor",
         "author",
+    ],
+    # 日本語の欄は、日本語として区切る。指定がないと、漢字だけの短い文が中国語として区切られる
+    "localizedAttributes": [
+        {"attributePatterns": ["title_ja", "description_ja"], "locales": ["jpn"]},
     ],
     "filterableAttributes": [
         "vendor",
@@ -232,9 +238,13 @@ SETTINGS = {
         # File formats
         "csv": ["CSV"],
     },
+    # 語の長さはバイト数で数えられるので、漢字 2 文字（6 バイト）でも 1 文字違いが許される。
+    # 「経理」で「経済」に当たるのを避けるため、日本語の入る欄では 1 文字違いを当てない。
+    # 英語のスキル名（name）では、打ち間違いを今までどおり拾う。
     "typoTolerance": {
         "enabled": True,
         "minWordSizeForTypos": {"oneTypo": 4, "twoTypos": 8},
+        "disableOnAttributes": ["title_ja", "description_ja", "description_original"],
     },
     # Meilisearch の estimatedTotalHits は maxTotalHits でキャップされる。
     # デフォルト 1000 だとトップ/ディレクトリの件数表示が頭打ちになるため

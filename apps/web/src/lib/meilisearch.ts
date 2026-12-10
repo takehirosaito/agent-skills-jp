@@ -4,6 +4,7 @@ import { officialOf, type OfficialKey } from "./official";
 import { Meilisearch } from "meilisearch";
 import { unstable_cache } from "next/cache";
 import { PERMISSIVE_LICENSES } from "./license";
+import { normalizeQuery, queryLocales } from "./searchQuery";
 import { stripCredit } from "./text";
 import {
   TOPICS,
@@ -341,6 +342,7 @@ export async function getRelatedSkills(
     if (terms.length > 0) {
       const q = terms.join(" ");
       const base = {
+        ...queryLocales(q),
         limit: limit * 2,
         matchingStrategy: "last" as const,
         showRankingScore: true,
@@ -424,8 +426,10 @@ export async function searchSkills(
   const filters: string[] = [...EXCLUDE_HIDDEN];
   if (opts.vendor) filters.push(`vendor = "${opts.vendor}"`);
   if (opts.category) filters.push(`category = "${opts.category}"`);
+  const q = normalizeQuery(query);
   try {
-    const res = await index.search(query, {
+    const res = await index.search(q, {
+      ...queryLocales(q),
       filter: filters,
       facets: ["vendor", "category"],
       limit: opts.limit ?? 30,
@@ -1049,11 +1053,11 @@ export async function searchSkillsAdvanced(
   /** 並べ替えの対象を上限で切ったか */
   capped: boolean;
 }> {
-  const q = query.trim();
+  const q = normalizeQuery(query);
   const sort: SearchSort = opts.sort ?? (q ? "relevance" : "quality");
   const offset = (Math.max(1, opts.page) - 1) * opts.perPage;
   const filter = searchFilterList(opts);
-  const common = { matchingStrategy: "all" as const };
+  const common = { matchingStrategy: "all" as const, ...queryLocales(q) };
   const empty = {
     hits: [] as Skill[],
     total: 0,
