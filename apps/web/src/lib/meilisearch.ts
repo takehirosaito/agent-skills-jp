@@ -5,6 +5,7 @@ import { Meilisearch } from "meilisearch";
 import { unstable_cache } from "next/cache";
 import { PERMISSIVE_LICENSES } from "./license";
 import { normalizeQuery, queryLocales } from "./searchQuery";
+import { engineQuery, relevanceScore, splitQueryParts } from "./searchRank";
 import { stripCredit } from "./text";
 import {
   TOPICS,
@@ -414,6 +415,128 @@ export async function getCategories() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 日本語の語での検索: 検索エンジンの結果を候補にして、こちらで確かめて並べ直す
+// （理由と決まりは searchRank.ts）
+// ---------------------------------------------------------------------------
+
+/** 候補として受け取る上限（検索エンジンの関連度の高い順にこの件数まで） */
+const RANK_CANDIDATE_CAP = 1000;
+/** 語が入っているものが 1 件も無いときに、検索エンジンの結果から出す上限 */
+const RANK_FALLBACK_LIMIT = 100;
+
+type RankedRow = {
+  id: string;
+  category: string;
+  quality_score?: number;
+  github_stars?: number;
+  last_updated?: string | null;
+  /** 語の当たり具合（searchRank.ts の relevanceScore）。検索エンジンの順のままのときは 0 */
+  score: number;
+};
+
+const RANK_FIELDS = [
+  "id",
+  "slug",
+  "name",
+  "title_ja",
+  "description_ja",
+  "category",
+  "quality_score",
+  "github_stars",
+  "last_updated",
+];
+
+/**
+ * 語にかな・漢字が入っているときの検索。関連度の高い順に並べた行を返す。
+ * 語に日本語が無いときは null（検索エンジンの順をそのまま使う）。
+ */
+async function rankedJapaneseSearch(
+  q: string,
+  filter: string[],
+): Promise<{ rows: RankedRow[]; capped: boolean } | null> {
+  if (!queryLocales(q).locales) return null;
+  const parts = splitQueryParts(q);
+  if (parts.length === 0) return null;
+  const base = {
+    ...queryLocales(q),
+    matchingStrategy: "all" as const,
+    filter,
+  };
+  const engineQ = engineQuery(parts);
+  const res = await index.search(engineQ, {
+    ...base,
+    limit: RANK_CANDIDATE_CAP,
+    attributesToRetrieve: RANK_FIELDS,
+  });
+  type Candidate = Omit<RankedRow, "score"> & {
+    slug?: string;
+    name?: string;
+    title_ja?: string;
+    description_ja?: string;
+  };
+  const candidates = res.hits as unknown as Candidate[];
+  const rows: RankedRow[] = [];
+  for (const c of candidates) {
+    const score = relevanceScore(parts, c);
+    if (score > 0) {
+      rows.push({
+        id: c.id,
+        category: c.category,
+        quality_score: c.quality_score,
+        github_stars: c.github_stars,
+        last_updated: c.last_updated,
+        score,
+      });
+    }
+  }
+  rows.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (b.quality_score ?? 0) - (a.quality_score ?? 0) ||
+      (b.github_stars ?? 0) - (a.github_stars ?? 0),
+  );
+  const capped = (res.estimatedTotalHits ?? 0) > candidates.length;
+  if (rows.length > 0) return { rows, capped };
+
+  // 語がそのまま入っているものが無い。送り仮名の違いなど、検索エンジンの区切り方でだけ当たるものを、
+  // 1 文字違いで当たったものを除いて、検索エンジンの順のまま出す。
+  const loose = await index.search(engineQ, {
+    ...base,
+    limit: RANK_FALLBACK_LIMIT,
+    showRankingScoreDetails: true,
+    attributesToRetrieve: ["id", "category", "quality_score", "github_stars", "last_updated"],
+  });
+  type Loose = Omit<RankedRow, "score"> & {
+    _rankingScoreDetails?: { typo?: { typoCount?: number } };
+  };
+  return {
+    rows: (loose.hits as unknown as Loose[])
+      .filter((h) => (h._rankingScoreDetails?.typo?.typoCount ?? 0) === 0)
+      .map((h) => ({
+        id: h.id,
+        category: h.category,
+        quality_score: h.quality_score,
+        github_stars: h.github_stars,
+        last_updated: h.last_updated,
+        score: 0,
+      })),
+    capped: false,
+  };
+}
+
+/** id の並びのとおりに、カード用の項目を取る */
+async function skillsByIds(ids: string[]): Promise<Skill[]> {
+  if (ids.length === 0) return [];
+  const res = await index.search("", {
+    filter: [`id IN [${ids.map((i) => `"${i.replace(/"/g, '\\"')}"`).join(", ")}]`],
+    limit: ids.length,
+    attributesToRetrieve: CARD_FIELDS,
+  });
+  const byId = new Map((res.hits as unknown as Skill[]).map((s) => [s.id, s]));
+  return ids.map((i) => byId.get(i)).filter((s): s is Skill => !!s);
+}
+
 export async function searchSkills(
   query: string,
   opts: {
@@ -428,6 +551,12 @@ export async function searchSkills(
   if (opts.category) filters.push(`category = "${opts.category}"`);
   const q = normalizeQuery(query);
   try {
+    const ranked = await rankedJapaneseSearch(q, filters);
+    if (ranked) {
+      const offset = opts.offset ?? 0;
+      const ids = ranked.rows.slice(offset, offset + (opts.limit ?? 30)).map((r) => r.id);
+      return { hits: await skillsByIds(ids), total: ranked.rows.length, facets: {} };
+    }
     const res = await index.search(q, {
       ...queryLocales(q),
       filter: filters,
@@ -1067,6 +1196,37 @@ export async function searchSkillsAdvanced(
   };
 
   try {
+    const ranked = await rankedJapaneseSearch(q, searchFilterList(opts, "category"));
+    if (ranked) {
+      // カテゴリの件数は、カテゴリ自身の絞り込みを掛ける前の行から数える
+      const category: Record<string, number> = {};
+      for (const r of ranked.rows) category[r.category] = (category[r.category] ?? 0) + 1;
+      let rows = opts.category
+        ? ranked.rows.filter((r) => r.category === opts.category)
+        : ranked.rows;
+      if (sort !== "relevance") {
+        const key = (r: RankedRow): number | string =>
+          sort === "stars"
+            ? (r.github_stars ?? 0)
+            : sort === "new"
+              ? (r.last_updated ?? "")
+              : (r.quality_score ?? 0);
+        rows = [...rows].sort((a, b) => {
+          const ka = key(a);
+          const kb = key(b);
+          return ka < kb ? 1 : ka > kb ? -1 : 0;
+        });
+      }
+      const ids = rows.slice(offset, offset + opts.perPage).map((r) => r.id);
+      return {
+        hits: await skillsByIds(ids),
+        total: rows.length,
+        totalPages: Math.max(1, Math.ceil(rows.length / opts.perPage)),
+        facets: { category },
+        capped: ranked.capped,
+      };
+    }
+
     const facetCount = async (facet: "category" | "vendor") => {
       const res = await index.search(q, {
         ...common,
