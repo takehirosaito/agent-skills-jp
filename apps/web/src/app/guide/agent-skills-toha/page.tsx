@@ -235,7 +235,7 @@ export default async function Page() {
         <RankedSkillList skills={ranked.skills} />
         <div className="mt-6">
           <SelectionCriteria
-            conditions={["このサイトに収録している全カテゴリ・全ツール向けのスキルが対象。"]}
+            conditions={["このサイトに収録している全カテゴリのスキルが対象。"]}
             candidates={ranked.candidates}
             shown={ranked.skills.length}
             dataDate={stats.lastUpdated}

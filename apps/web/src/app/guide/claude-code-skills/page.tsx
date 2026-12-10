@@ -56,9 +56,9 @@ const FAQ: FaqItem[] = [
 export default async function Page() {
   const [stats, ranked] = await Promise.all([
     getStats(),
-    getRankedSkills({ vendor: "claude", categories: CATEGORIES, limit: LIMIT }),
+    getRankedSkills({ categories: CATEGORIES, limit: LIMIT }),
   ]);
-  const listName = "Claude Code 向けの開発スキル（品質スコア順）";
+  const listName = "開発向けのスキル（品質スコア順）";
   const categoryNames = CATEGORIES.map((c) => CATEGORY_LABELS[c]).join("、");
 
   return (
@@ -139,7 +139,7 @@ export default async function Page() {
       <GuideSection title="このサイトのスキルを入れる">
         <Prose>
           <ol>
-            <li>下の一覧や <Link href="/directory?vendor=claude">Claude 向けのスキル一覧</Link> から、スキルのページを開く。</li>
+            <li>下の一覧や <Link href="/directory">スキル一覧</Link> から、スキルのページを開く。</li>
             <li>説明・ライセンス・原本のリポジトリを確認する。</li>
             <li>
               ページの「インストール」欄のコマンドを実行するか、ZIP をダウンロードして <code>~/.claude/skills/</code> に展開する。
@@ -157,7 +157,7 @@ export default async function Page() {
         <div className="mt-6">
           <SelectionCriteria
             conditions={[
-              "想定ツールが「Claude 向け」として収録されているスキルが対象（置き場所やリポジトリ名から判定したもので、動作を確かめたものではありません）。",
+              "Agent Skills は共通の形式なので、ツール別には分けず、このサイトに収録している全スキルが対象。",
               `カテゴリが ${categoryNames} のもの。`,
             ]}
             candidates={ranked.candidates}

@@ -38,7 +38,7 @@ export const revalidate = 300;
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
   const countText = skillCountText(stats.totalSkills);
-  const description = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較。Claude・Codex・Gemini CLI などで使う Agent Skills を、用途・カテゴリ・想定ツールから探せる専門データベースです。`;
+  const description = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較。Claude・Codex・Gemini CLI などで使う Agent Skills を、用途・カテゴリから探せる専門データベースです。`;
   const ogDescription = `世界中から収集した Agent Skills ${countText}を日本語で検索・比較できる専門データベース。`;
 
   return {

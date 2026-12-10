@@ -8,9 +8,6 @@ import {
   searchSkillsAdvanced,
   isSortKey,
   CATEGORY_LABELS,
-  VENDOR_GROUP_LABEL,
-  VENDOR_LABELS,
-  VENDOR_NOTE,
   SORT_OPTIONS,
   SEARCH_SORT_CAP,
   type SearchSort,
@@ -22,7 +19,6 @@ const PER_PAGE = 30;
 
 type RawParams = {
   q?: string | string[];
-  vendor?: string | string[];
   category?: string | string[];
   open?: string | string[];
   original?: string | string[];
@@ -35,7 +31,6 @@ type SearchParams = Promise<RawParams>;
 type State = {
   q: string;
   category?: string;
-  vendor?: string;
   open: boolean;
   original: boolean;
   sort: SearchSort;
@@ -49,14 +44,12 @@ function one(v: string | string[] | undefined): string | undefined {
 function readState(sp: RawParams): State {
   const q = (one(sp.q) ?? "").trim().slice(0, 100);
   const category = one(sp.category);
-  const vendor = one(sp.vendor);
   const sortRaw = one(sp.sort);
   const sort: SearchSort = isSortKey(sortRaw) ? sortRaw : q ? "relevance" : "quality";
   const page = Math.min(1000, Math.max(1, parseInt(one(sp.page) ?? "1", 10) || 1));
   return {
     q,
     category: category && CATEGORY_LABELS[category] ? category : undefined,
-    vendor: vendor && VENDOR_LABELS[vendor] ? vendor : undefined,
     open: one(sp.open) === "1",
     original: one(sp.original) === "1",
     sort,
@@ -71,7 +64,6 @@ function hrefWith(state: State, change: Partial<State>): string {
   const params = new URLSearchParams();
   if (next.q) params.set("q", next.q);
   if (next.category) params.set("category", next.category);
-  if (next.vendor) params.set("vendor", next.vendor);
   if (next.open) params.set("open", "1");
   if (next.original) params.set("original", "1");
   if (next.sort !== defaultSort) params.set("sort", next.sort);
@@ -89,7 +81,6 @@ export async function generateMetadata({
   const hasCondition =
     !!state.q ||
     !!state.category ||
-    !!state.vendor ||
     state.open ||
     state.original ||
     state.page > 1 ||
@@ -97,7 +88,7 @@ export async function generateMetadata({
   const title = state.q ? `「${state.q}」の検索結果` : "スキルを検索・絞り込み";
   const description = state.q
     ? `「${state.q}」を含む Agent Skills を Agent Skills by ALSEL から検索した結果一覧。`
-    : "Agent Skills を日本語で検索。カテゴリ・想定ツール・ライセンスで絞り込み、品質スコア順・スター数順・新着順に並べ替えられます。";
+    : "Agent Skills を日本語で検索。カテゴリ・ライセンスで絞り込み、品質スコア順・スター数順・新着順に並べ替えられます。";
   // 条件の組み合わせで似たページが大量にできるので、canonical は /search にそろえ、
   // 条件つきのページは検索エンジンに登録させない（リンクはたどらせる）
   const url = canonical("/search");
@@ -159,10 +150,9 @@ function FilterPanel({
   facets,
 }: {
   state: State;
-  facets: { category: Record<string, number>; vendor: Record<string, number> };
+  facets: { category: Record<string, number> };
 }) {
   const categories = Object.entries(facets.category).sort((a, b) => b[1] - a[1]);
-  const vendors = Object.entries(facets.vendor).sort((a, b) => b[1] - a[1]);
   const groupTitle = "mb-1 px-3 text-xs font-bold tracking-wide text-slate-500";
   return (
     <div className="space-y-6">
@@ -179,23 +169,6 @@ function FilterPanel({
             href={hrefWith(state, { category: state.category === slug ? undefined : slug })}
             active={state.category === slug}
             label={CATEGORY_LABELS[slug] ?? slug}
-            count={n}
-          />
-        ))}
-      </div>
-      <div>
-        <p className={groupTitle} title={VENDOR_NOTE}>{VENDOR_GROUP_LABEL}</p>
-        <FilterLink
-          href={hrefWith(state, { vendor: undefined })}
-          active={!state.vendor}
-          label="すべて"
-        />
-        {vendors.map(([slug, n]) => (
-          <FilterLink
-            key={slug}
-            href={hrefWith(state, { vendor: state.vendor === slug ? undefined : slug })}
-            active={state.vendor === slug}
-            label={VENDOR_LABELS[slug] ?? slug}
             count={n}
           />
         ))}
@@ -228,7 +201,6 @@ export default async function SearchPage({
   const state = readState(await searchParams);
   const result = await searchSkillsAdvanced(state.q, {
     category: state.category,
-    vendor: state.vendor,
     openOnly: state.open,
     originalOnly: state.original,
     sort: state.sort,
@@ -248,12 +220,6 @@ export default async function SearchPage({
     chips.push({
       label: `カテゴリ: ${CATEGORY_LABELS[state.category]}`,
       href: hrefWith(state, { category: undefined }),
-    });
-  }
-  if (state.vendor) {
-    chips.push({
-      label: `${VENDOR_GROUP_LABEL}: ${VENDOR_LABELS[state.vendor]}`,
-      href: hrefWith(state, { vendor: undefined }),
     });
   }
   if (state.open) {
@@ -286,7 +252,7 @@ export default async function SearchPage({
           <details className="mb-4 rounded-xl border border-slate-200 bg-white lg:hidden">
             <summary className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-bold text-slate-800">
               <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-              絞り込み（カテゴリ・想定ツール・条件）
+              絞り込み（カテゴリ・条件）
               {chips.length > 0 && (
                 <span className="rounded-full bg-blue-600 px-2 py-0.5 text-xs text-white">
                   {chips.length}
@@ -347,7 +313,6 @@ export default async function SearchPage({
               <Link
                 href={hrefWith(state, {
                   category: undefined,
-                  vendor: undefined,
                   open: false,
                   original: false,
                 })}

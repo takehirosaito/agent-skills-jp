@@ -1,3 +1,4 @@
+import { OFFICIAL_NOTE, officialLabel } from "@/lib/official";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -5,9 +6,6 @@ import {
   getSkillBySlug,
   getRelatedSkills,
   CATEGORY_LABELS,
-  VENDOR_GROUP_LABEL,
-  VENDOR_LABELS,
-  VENDOR_NOTE,
 } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
 import { SkillCard } from "@/components/SkillCard";
@@ -47,15 +45,12 @@ export async function generateMetadata({
     // layout の template が " | Agent Skills by ALSEL" を付ける
     return { title: "Not Found" };
   }
-  // どのツール向けに公開されたスキルかを description の冒頭に付ける。
-  // 動作を確かめたわけではないので「対応」とは書かない。区分が無いものは形式の名前だけにする。
-  const vendorPrefix: Record<string, string> = {
-    claude: "Claude 向けの Agent Skill。",
-    openai: "Codex 向けの Agent Skill。",
-    gemini: "Gemini CLI 向けの Agent Skill。",
-    opencode: "OpenCode 向けの Agent Skill。",
-  };
-  const prefix = vendorPrefix[skill.vendor] ?? "Agent Skills 形式のスキル。";
+  // description の冒頭。Agent Skills は共通の形式なので「◯◯対応」「◯◯向け」とは書かない。
+  // ツールを作っている会社自身のリポジトリのスキルだけ、そのことを書く。
+  const official = skill.is_original ? null : officialLabel(skill.repo_name);
+  const prefix = official
+    ? `${official}リポジトリの Agent Skill。`
+    : "Agent Skills 形式のスキル。";
   const rawDesc = skill.description_ja || skill.description_original || "";
   // 文の途中で切れないよう、句点の位置で 120 字以内に収める
   const description = skillMetaDescription(
@@ -103,7 +98,7 @@ export default async function SkillPage({ params }: { params: Params }) {
     : null;
 
   const categoryLabel = CATEGORY_LABELS[skill.category] ?? skill.category;
-  const vendorLabel = VENDOR_LABELS[skill.vendor] ?? skill.vendor;
+  const official = skill.is_original ? null : officialLabel(skill.repo_name);
   const licensePolicy = classifyLicense(skill.license);
   const url = canonical(`/skill/${skill.slug}`);
   const skillDescription = stripCredit(
@@ -171,12 +166,14 @@ export default async function SkillPage({ params }: { params: Params }) {
           >
             {categoryLabel}
           </Link>
-          <span
-            className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
-            title={VENDOR_NOTE}
-          >
-            {VENDOR_GROUP_LABEL}: {vendorLabel}
-          </span>
+          {official && (
+            <span
+              className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-800"
+              title={OFFICIAL_NOTE}
+            >
+              {official}
+            </span>
+          )}
           {!skill.is_original && (
             <span
               className="inline-flex items-center gap-1 text-xs text-slate-500"

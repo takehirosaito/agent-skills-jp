@@ -53,8 +53,8 @@ const FAQ: FaqItem[] = [
 ];
 
 export default async function Page() {
-  const ranked = await getRankedSkills({ vendor: "claude", limit: LIMIT });
-  const listName = "Claude 向けスキル（品質スコア順）";
+  const ranked = await getRankedSkills({ limit: LIMIT });
+  const listName = "スキル（品質スコア順）";
 
   return (
     <main className="max-w-4xl mx-auto py-10 px-6">
@@ -150,9 +150,9 @@ export default async function Page() {
         />
       </GuideSection>
 
-      <GuideSection id="ranking" title={`Claude 向けスキル 品質スコア順の ${ranked.skills.length} 件`}>
+      <GuideSection id="ranking" title={`スキル 品質スコア順の ${ranked.skills.length} 件`}>
         <p className="text-slate-700 mb-4">
-          このサイトに収録している Claude 向けスキルから、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが MIT・Apache-2.0 などで、日本語の説明があるものが対象です。同じリポジトリからは2件まで。
+          このサイトに収録しているスキルから、品質スコア（公開情報から自動で計算した点数）の高い順に並べました。ライセンスが MIT・Apache-2.0 などで、日本語の説明があるものが対象です。同じリポジトリからは2件まで。
         </p>
         <RankedSkillList skills={ranked.skills} />
         <p className="mt-4 text-sm flex flex-wrap gap-x-4 gap-y-1">

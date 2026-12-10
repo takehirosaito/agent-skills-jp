@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Skill } from "@/lib/meilisearch";
-import { CATEGORY_LABELS, VENDOR_LABELS } from "@/lib/meilisearch";
+import { CATEGORY_LABELS } from "@/lib/meilisearch";
+import { officialLabel } from "@/lib/official";
 import { formatDateJa, isoDateJst } from "@/lib/format";
 import { clipAtSentence } from "@/lib/text";
 import {
@@ -175,8 +176,8 @@ export function RankedSkillList({
                   <dt className="shrink-0">分類</dt>
                   <dd>
                     {CATEGORY_LABELS[s.category] ?? s.category}
-                    {s.vendor !== "generic" && VENDOR_LABELS[s.vendor]
-                      ? `・${VENDOR_LABELS[s.vendor]}`
+                    {!s.is_original && officialLabel(s.repo_name)
+                      ? `・${officialLabel(s.repo_name)}`
                       : ""}
                   </dd>
                 </div>

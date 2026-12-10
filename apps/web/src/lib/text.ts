@@ -143,7 +143,7 @@ export function skillPageTitle(
   return `${name}｜${tagline}`;
 }
 
-/** meta description / og:description。想定ツールの前置き＋説明文を、句点の位置で 120 字以内に。 */
+/** meta description / og:description。前置き＋説明文を、句点の位置で 120 字以内に。 */
 export function skillMetaDescription(
   prefix: string,
   description: string | null | undefined,

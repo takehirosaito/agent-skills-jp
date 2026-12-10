@@ -144,7 +144,7 @@ export const GUIDE_LINKS: GuideLink[] = [
   {
     href: "/guide/claude-skills-osusume",
     title: "Claude Skills おすすめ一覧",
-    summary: "Claude 向けに収録したスキルを、品質スコア順に並べた一覧。",
+    summary: "収録しているスキルを、品質スコア順に並べた一覧と選び方。",
   },
   {
     href: "/guide/claude-code-skills",
@@ -154,7 +154,7 @@ export const GUIDE_LINKS: GuideLink[] = [
   {
     href: "/guide/codex-skills",
     title: "Codex Skills 一覧・使い方",
-    summary: "置き場所・呼び出し方と、OpenAI（Codex）向けスキルの品質スコア順の一覧。",
+    summary: "置き場所・呼び出し方と、OpenAI 公式リポジトリのスキルの一覧。",
   },
   {
     href: "/guide/github-copilot-skills",
@@ -164,7 +164,7 @@ export const GUIDE_LINKS: GuideLink[] = [
   {
     href: "/guide/gemini-cli-skills",
     title: "Gemini CLI の Agent Skills",
-    summary: "置き場所、使われ方、管理のコマンドと、Gemini 向けスキルの一覧。",
+    summary: "置き場所、使われ方、管理のコマンドと、Google 公式リポジトリのスキルの一覧。",
   },
   {
     href: "/guide/shokushu",

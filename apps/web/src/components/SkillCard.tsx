@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 import type { Skill } from "@/lib/meilisearch";
-import { CATEGORY_LABELS, VENDOR_LABELS } from "@/lib/meilisearch";
+import { CATEGORY_LABELS } from "@/lib/meilisearch";
+import { OFFICIAL_NOTE, officialLabel } from "@/lib/official";
 import { formatDateJa, isoDateJst } from "@/lib/format";
 import { PERMISSIVE_LICENSES } from "@/lib/license";
 import { skillHeadline } from "@/lib/text";
@@ -18,6 +19,7 @@ export function SkillCard({
   const { headline, body } = skillHeadline(skill);
   // このサイトで本文を読めて、ダウンロードできるもの（寛容ライセンス。ALSEL独自を含む）
   const open = !!skill.is_original || PERMISSIVE_LICENSES.has(skill.license ?? "");
+  const official = skill.is_original ? null : officialLabel(skill.repo_name);
   return (
     <Link
       href={`/skill/${skill.slug}`}
@@ -68,9 +70,9 @@ export function SkillCard({
         <span className="rounded-full bg-blue-50 px-2 py-0.5 text-blue-700">
           {CATEGORY_LABELS[skill.category] ?? skill.category}
         </span>
-        {skill.vendor !== "generic" && VENDOR_LABELS[skill.vendor] && (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">
-            {VENDOR_LABELS[skill.vendor]}
+        {official && (
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700" title={OFFICIAL_NOTE}>
+            {official}
           </span>
         )}
         {open && (
