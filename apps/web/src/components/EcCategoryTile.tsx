@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 /**
  * ALSEL独自・EC特集のカテゴリの札（トップページと特集ページで共通）。
  * 色はアイコンの四角だけに使う。枠は四辺とも同じ細い線にして、片側だけ色を付けない。
- * スマホの2列でも名前が1文字だけ折り返さないよう、小さい画面では余白と文字を少し詰める。
+ * スマホの2列でも名前が1文字だけ折り返さないよう、小さい画面では余白と文字を少し詰め、
+ * 2行になる名前は行の長さをそろえる（text-balance）。
  */
 export function EcCategoryTile({
   href,
@@ -34,7 +35,7 @@ export function EcCategoryTile({
       >
         {mark}
       </div>
-      <div className="text-[15px] font-bold leading-snug text-slate-900 md:text-base">{label}</div>
+      <div className="text-balance text-[15px] font-bold leading-snug text-slate-900 md:text-base">{label}</div>
       <div className="mt-1 text-sm text-slate-500">{count} スキル</div>
     </Link>
   );
