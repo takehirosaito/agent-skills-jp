@@ -84,30 +84,20 @@ export default async function Page() {
       </GuideSection>
 
       <GuideSection title="置き場所と優先順位">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border border-slate-200">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-3 border-b border-slate-200 whitespace-nowrap">種類</th>
-                <th className="p-3 border-b border-slate-200">フォルダ</th>
-              </tr>
-            </thead>
-            <tbody className="[&_td]:p-3 [&_td]:border-b [&_td]:border-slate-200 [&_td]:align-top [&_code]:text-[0.9em]">
-              <tr>
-                <td className="md:whitespace-nowrap">個人用（ユーザー）</td>
-                <td>
-                  <code>~/.gemini/skills/</code> または <code>~/.agents/skills/</code>
-                </td>
-              </tr>
-              <tr>
-                <td className="md:whitespace-nowrap">プロジェクト用（ワークスペース）</td>
-                <td>
-                  <code>.gemini/skills/</code> または <code>.agents/skills/</code>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <dl className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <dt className="font-bold text-slate-900">個人用（ユーザー）</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-slate-700 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em]">
+              <code>~/.gemini/skills/</code> または <code>~/.agents/skills/</code>
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <dt className="font-bold text-slate-900">プロジェクト用（ワークスペース）</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-slate-700 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em]">
+              <code>.gemini/skills/</code> または <code>.agents/skills/</code>
+            </dd>
+          </div>
+        </dl>
         <Prose>
           <p className="mt-4">
             ほかに、Gemini CLI に最初から入っているスキルと、拡張機能に入っているスキルがあります。同じ名前のスキルが複数あるときは、最初から入っているもの、拡張機能のもの、個人用、プロジェクト用の順に、あとのものが優先されます。同じ階層の中では、<code>.agents/skills/</code> が <code>.gemini/skills/</code> より優先されます。

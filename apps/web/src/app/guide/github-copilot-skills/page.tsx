@@ -89,30 +89,20 @@ export default async function Page() {
       </GuideSection>
 
       <GuideSection title="置き場所">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm border border-slate-200">
-            <thead className="bg-slate-50 text-left">
-              <tr>
-                <th className="p-3 border-b border-slate-200 whitespace-nowrap">種類</th>
-                <th className="p-3 border-b border-slate-200">フォルダ</th>
-              </tr>
-            </thead>
-            <tbody className="[&_td]:p-3 [&_td]:border-b [&_td]:border-slate-200 [&_td]:align-top [&_code]:text-[0.9em]">
-              <tr>
-                <td className="md:whitespace-nowrap">プロジェクト用（リポジトリの中）</td>
-                <td>
-                  <code>.github/skills</code>、<code>.claude/skills</code>、<code>.agents/skills</code> のどれか
-                </td>
-              </tr>
-              <tr>
-                <td className="md:whitespace-nowrap">個人用（ホームの中）</td>
-                <td>
-                  <code>~/.copilot/skills</code> か <code>~/.agents/skills</code>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <dl className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <dt className="font-bold text-slate-900">プロジェクト用（リポジトリの中）</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-slate-700 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em]">
+              <code>.github/skills</code>、<code>.claude/skills</code>、<code>.agents/skills</code> のどれか
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-4">
+            <dt className="font-bold text-slate-900">個人用（ホームの中）</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-slate-700 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[0.9em]">
+              <code>~/.copilot/skills</code> か <code>~/.agents/skills</code>
+            </dd>
+          </div>
+        </dl>
         <Prose>
           <p className="mt-4">
             スキルごとにフォルダを作り、その中に SKILL.md を置きます（例: <code>.github/skills/webapp-testing/SKILL.md</code>）。
