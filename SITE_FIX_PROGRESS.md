@@ -719,3 +719,20 @@ PR: https://github.com/takehirosaito/agent-skills-jp/pull/13 （下書き。**ma
 
 ### 確認
 - lint・型チェック・build は通った。手元の build は検索サーバーに届かないので、データの出方は Vercel のプレビューで見る。
+
+### 本番反映（2026-12-10）
+依頼者の OK を受けて実施。
+
+- PR #20 を main にマージ（マージコミット f588d03）。Vercel の本番デプロイは成功。
+- 本番（agent-skills.jp）で確認したこと:
+  - トップ: 収録 17,934 件。題は「Agent Skills 一覧・検索｜Claude Skills を日本語で探す - Agent Skills by ALSEL」。よくある質問の構造化データ 5 件。
+  - `/topic`・`/topic/pdf`（スキル 62 件）・`/topic/minutes`（60 件）: 200。
+  - `/search?q=excel`（30 件・noindex,follow・canonical は `/search`）、並べ替え＋2ページ目、`/search?vendor=gemini`: 200。
+  - `/category/development`・`/category/development/page/2`（60 件・自分自身が canonical）: 200。`/category/development/page/999`: 404。
+  - `/directory?page=3`: 200（60 件）。`/skill/pdf`: 200。
+  - 解説ページ 9 本と `/guide`・`/ranking/development`・`/new`・`/alsel-ec-skills`・`/find-skills`・`/feed.xml`・`/api/search?q=pdf`: 200。
+  - `sitemap.xml`: 18,027 URL。うち用途・ツール別が 73（一覧 1 ＋ 72）。`llms.txt`: 解説と用途別の一覧が入っている。
+  - 無いページ: 404、題は「ページが見つかりません」、noindex。
+  - `agent-skills-jp.vercel.app/topic` → `agent-skills.jp/topic` へ 301。
+- やっていないこと: 検索エンジンへの更新通知（IndexNow）は送っていない。
+- 残っているもの: スマホ幅でタイルの長い名前が1文字だけ次の行に落ちる所がある。用途別ページは語の一致で選ぶので、用途から少し外れたスキルが混ざることがある。
