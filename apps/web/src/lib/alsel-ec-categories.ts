@@ -135,6 +135,9 @@ const LEGAL_SLUGS = new Set([
   "invoice-receipt-mail-template",
   "complaint-root-cause-cluster",
   "review-reply-tone-controller",
+  "privacy-policy-ec-checker",
+  "tokutei-denshi-mail-checker",
+  "food-label-ec-page-checker",
 ]);
 
 const DATA_SLUGS = new Set([
@@ -144,6 +147,7 @@ const DATA_SLUGS = new Set([
   "next-engine-product-master-cleaner",
   "crossmall-inventory-sync-checker",
   "merchant-center-feed-error-fixer",
+  "ec-daily-report-builder",
 ]);
 
 const CUSTOMER_SLUGS = new Set([
@@ -153,6 +157,9 @@ const CUSTOMER_SLUGS = new Set([
   "line-official-message-ec",
   "mailmagazine-ec-campaign",
   "ec-monthly-management-report",
+  "line-rich-menu-planner-ec",
+  "noshi-gift-wrapping-guide-ec",
+  "cod-refusal-response-builder",
 ]);
 
 const AD_SLUGS = new Set([
@@ -164,9 +171,10 @@ const AD_SLUGS = new Set([
   "lp-firstview-diagnosis",
   "competitor-page-summary",
   "gift-demand-keyword-builder",
+  "instagram-reels-script-ec",
 ]);
 
-const OTHER_CART_PREFIXES = ["base-", "futureshop-", "makeshop-"];
+const OTHER_CART_PREFIXES = ["base-", "futureshop-", "makeshop-", "colorme-"];
 
 /**
  * ALSEL独自EC実務スキルのslugを10カテゴリに分類する。
