@@ -85,6 +85,240 @@ export async function generateMetadata({
   };
 }
 
+// 関連する実務例がある独自スキルだけを、確認済みの slug で紐付ける。
+const ecResources = [
+  {
+    path: "rakuten-ai#demo",
+    label: "楽天市場のRPP広告費を変えて、商品ごとの採算を比べるデモ",
+    slugs: [
+      "rakuten-bulk-control-csv",
+      "rakuten-coupon-planner",
+      "rakuten-price-compare-audit",
+      "rakuten-rms-daily-patrol",
+      "rakuten-rpp-exclusion-csv-builder",
+      "rakuten-rpp-keyword-audit",
+      "rakuten-super-sale-prep",
+      "free-shipping-threshold-calculator",
+      "price-margin-simulator",
+    ],
+  },
+  {
+    path: "rakuten-ai",
+    label: "楽天市場で検索語とレビューを商品名や説明文に生かす方法",
+    slugs: [
+      "rakuten-seo",
+      "rakuten-category-page-copy",
+      "rakuten-gift-demand-keywords",
+      "rakuten-image-text-checker",
+      "rakuten-keyword-map-builder",
+      "rakuten-mailmagazine-builder",
+      "rakuten-pc-description-html",
+      "rakuten-product-image-brief",
+      "rakuten-review-mining",
+      "rakuten-review-reply-generator",
+      "rakuten-sales-copy-audit",
+      "rakuten-smartphone-description-html",
+      "rakuten-suggest-keyword-expander",
+      "gift-demand-keyword-builder",
+      "furusato-rakuten-listing",
+    ],
+  },
+  {
+    path: "amazon-ai#demo",
+    label: "Amazonの商品説明と仕様書を照合し、誤った記載を直すデモ",
+    slugs: [
+      "amazon-seo-jp",
+      "amazon-a-plus-content-brief",
+      "amazon-bullet-attribute-benefit",
+      "amazon-catalog-conflict-ticket-builder",
+      "amazon-flat-file-validator-jp",
+      "amazon-suppressed-listing-recovery",
+      "amazon-title-bullet-rewriter-jp",
+      "amazon-us-localization-jp-brand",
+      "amazon-variation-parent-child-audit",
+      "product-attribute-normalizer",
+    ],
+  },
+  {
+    path: "amazon-ai",
+    label: "Amazonで購入前の疑問を商品画像に反映する方法",
+    slugs: [
+      "amazon-brand-store-planner",
+      "amazon-main-image-checker",
+      "amazon-review-qa-mining",
+      "complaint-root-cause-cluster",
+      "review-analysis-copy-angles",
+    ],
+  },
+  {
+    path: "amazon-ai",
+    label: "Amazonの広告で検索語句を見直す手順",
+    slugs: [
+      "amazon-profit-fee-checker",
+      "amazon-search-term-builder-jp",
+      "amazon-sp-keyword-harvester",
+      "amazon-sponsored-products-rebuilder",
+      "amazon-prime-day-prep",
+      "amazon-dsp-audience-planner",
+    ],
+  },
+  {
+    path: "yahoo-shopping-ai#demo",
+    label: "Yahoo!ショッピング用に商品CSVを点検し、登録原稿を作るデモ",
+    slugs: [
+      "yahoo-category-path-selector",
+      "yahoo-product-csv-validator",
+      "yahoo-shopping-seo-title",
+      "csv-encoding-sjis-validator",
+      "mall-to-mall-csv-mapper",
+      "merchant-center-feed-error-fixer",
+      "next-engine-product-master-cleaner",
+      "ec-product-master-cleaner-jp",
+      "sku-naming-rule-generator",
+      "variation-builder-jp",
+    ],
+  },
+  {
+    path: "yahoo-shopping-ai",
+    label: "Yahoo!ショッピングで商品名や送料・発送日の案内を見直す方法",
+    slugs: [
+      "yahoo-ad-keyword-planner",
+      "yahoo-coupon-copy-builder",
+      "yahoo-item-image-audit",
+      "yahoo-paypay-campaign-planner",
+      "yahoo-search-suggest-builder",
+      "yahoo-shipping-policy-checker",
+      "holiday-shipping-notice-builder",
+      "preorder-backorder-notice-builder",
+    ],
+  },
+  {
+    path: "shopify-ai#demo",
+    label: "Shopifyで注文状況ごとの返信案と、担当者に引き継ぐ条件を試すデモ",
+    slugs: [
+      "shopify-abandoned-cart-mail",
+      "invoice-receipt-mail-template",
+      "return-policy-consistency-check",
+      "review-reply-tone-controller",
+      "customer-inquiry-reply-ec",
+      "delivery-delay-apology-builder",
+      "cod-refusal-response-builder",
+      "refund-workflow-designer",
+    ],
+  },
+  {
+    path: "shopify-ai",
+    label: "Shopifyでよくある質問を商品ページやコレクションの改善に生かす方法",
+    slugs: [
+      "shopify-blog-content-planner",
+      "shopify-collection-seo-builder",
+      "shopify-cvr-diagnosis",
+      "shopify-ga4-search-console-report",
+      "shopify-liquid-section-brief",
+      "shopify-lp-from-image-brief",
+      "shopify-metafields-structure",
+      "shopify-product-page-seo-jp",
+      "shopify-section-idea-generator-jp",
+      "faq-from-inquiries-builder",
+      "lp-firstview-diagnosis",
+    ],
+  },
+  {
+    path: "ec-ai-cases#copy",
+    label: "商品説明文100点の作成時間を比べた事例と、自店での計測方法",
+    slugs: [
+      "base-stores-product-registration",
+      "futureshop-product-page-seo",
+      "makeshop-product-page-copy",
+      "ec-landing-page-outline",
+      "bundle-set-product-planner",
+      "product-benefit-copywriter",
+      "ebay-listing-optimization-jp",
+      "qoo10-item-registration-guide",
+      "au-pay-market-item-setup",
+      "furusato-satofuru-listing",
+      "mercari-shops-item-setup",
+    ],
+  },
+  {
+    path: "ec-ai-cases#sales",
+    label: "3モールの月末売上を照合した事例と、集計結果を確かめる手順",
+    slugs: [
+      "ec-monthly-management-report",
+      "ec-daily-report-builder",
+    ],
+  },
+  {
+    path: "ec-ai-cases#build",
+    label: "ECの業務システムを社内で作った事例と、運用前の確認点",
+    slugs: [
+      "crossmall-inventory-sync-checker",
+      "ec-operations-sop-builder",
+      "inventory-alert-action-list",
+      "reorder-point-forecast-lite",
+      "wms-requirements-definition",
+      "multi-warehouse-allocation-planner",
+      "lead-time-reduction-planner",
+    ],
+  },
+  {
+    path: "ec-ai-research#results",
+    label: "ECの相談先を3つのAIに尋ね、回答の参照先を調べた結果",
+    slugs: [
+      "ai-search-product-data-readiness",
+    ],
+  },
+  {
+    path: "ec-ai#try",
+    label: "広告の採算、商品登録、問い合わせ対応を試せるECのAI活用ガイド",
+    slugs: [
+      "ec-ad-creative-brief",
+      "yahoo-review-reply-generator",
+      "rakuten-sku-variation-checker",
+      "makeshop-product-csv-validator",
+      "colorme-shop-product-csv-checker",
+      "tiktok-shop-listing-checker",
+      "deadstock-clearance-planner",
+      "seasonal-sales-calendar-jp",
+      "qoo10-mega-wari-prep",
+      "ab-test-design-ec",
+    ],
+  },
+];
+
+function EcResource({ slug }: { slug: string }) {
+  const resource = ecResources.find((entry) => entry.slugs.includes(slug));
+  if (!resource) return null;
+
+  const url = new URL(`https://alsel.co.jp/pages/${resource.path}`);
+  url.search = new URLSearchParams({
+    utm_source: "agent-skills",
+    utm_medium: "referral",
+    utm_campaign: "ec_ai_media",
+    utm_content: `skill_${slug}`,
+  }).toString();
+
+  return (
+    <aside
+      aria-label="関連するECのAI活用例"
+      className="mb-8 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm leading-relaxed"
+    >
+      <p className="mb-1 text-xs font-medium text-slate-600">
+        株式会社オルセルのEC実務ガイド
+      </p>
+      <a
+        href={url.href}
+        target="_blank"
+        rel="noopener"
+        className="font-medium text-blue-800 underline underline-offset-4 hover:text-blue-600"
+      >
+        {resource.label} <span aria-hidden="true">↗</span>
+        <span className="sr-only">（新しいタブで開く）</span>
+      </a>
+    </aside>
+  );
+}
+
 export default async function SkillPage({ params }: { params: Params }) {
   const { slug } = await params;
   const skill = await getSkillBySlug(slug);
@@ -155,7 +389,7 @@ export default async function SkillPage({ params }: { params: Params }) {
             <span
               className="rounded-full px-2.5 py-1 text-xs font-bold text-white"
               style={{ backgroundColor: "#C9A84C" }}
-              title="株式会社ALSEL のオリジナルスキル"
+              title="株式会社オルセルのオリジナルスキル"
             >
               ALSEL独自
             </span>
@@ -235,6 +469,8 @@ export default async function SkillPage({ params }: { params: Params }) {
         repoUrl={skill.repo_url}
         repoName={skill.repo_name}
       />
+
+      {isOriginal && <EcResource slug={skill.slug} />}
 
       {/* 元のdescription(英語) */}
       {skill.language_original !== "ja" && skill.description_original && (
@@ -445,7 +681,7 @@ export default async function SkillPage({ params }: { params: Params }) {
       <footer className="border-t border-slate-200 mt-12 pt-6 text-xs text-slate-500 leading-relaxed">
         {isOriginal ? (
           <>
-            このスキルは株式会社ALSELが制作したオリジナルスキルです。掲載内容について問題がある場合は{" "}
+            このスキルは株式会社オルセルが制作したオリジナルスキルです。掲載内容について問題がある場合は{" "}
             <a
               href="mailto:info@alsel.co.jp"
               className="text-blue-600 hover:underline"
