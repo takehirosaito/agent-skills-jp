@@ -6,7 +6,7 @@ import { TrackedLink } from "@/components/TrackedLink";
 import { SITE_NAME, canonical } from "@/lib/seo";
 import { skillCountText } from "@/lib/site-copy";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = "find-skills - AIエージェントから日本語で Agent Skills を探す";

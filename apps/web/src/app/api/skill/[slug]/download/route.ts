@@ -10,6 +10,7 @@ import { promises as fs } from "node:fs";
 import { track } from "@vercel/analytics/server";
 import { getSkillBySlug } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
+import { shouldCountDownload } from "@/lib/downloadCount";
 import { shouldHideTranslation } from "@/components/TranslationNotice";
 
 export const runtime = "nodejs";
@@ -59,17 +60,20 @@ export async function GET(
   const { slug } = await params;
   const url = new URL(req.url);
   const lang = (url.searchParams.get("lang") ?? "ja").toLowerCase();
+  const counts = shouldCountDownload(req.headers);
 
   // 1) リポジトリ直下に同梱したスキル(find-skills など)を優先
   const local = await readLocalSkill(slug);
   if (local) {
     try {
-      await track("skill_download", {
-        slug,
-        type: "md",
-        lang,
-        source: "local",
-      });
+      if (counts) {
+        await track("skill_download", {
+          slug,
+          type: "md",
+          lang,
+          source: "local",
+        });
+      }
     } catch {
       // analytics失敗時はDLを止めない
     }
@@ -122,12 +126,14 @@ export async function GET(
   }
 
   try {
-    await track("skill_download", {
-      slug,
-      type: "md",
-      lang,
-      source: "meilisearch",
-    });
+    if (counts) {
+      await track("skill_download", {
+        slug,
+        type: "md",
+        lang,
+        source: "meilisearch",
+      });
+    }
   } catch {
     // analytics失敗時はDLを止めない
   }

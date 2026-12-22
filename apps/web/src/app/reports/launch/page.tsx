@@ -9,7 +9,7 @@ import {
 } from "@/lib/meilisearch";
 import { SITE_NAME, canonical } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "ローンチレポート",

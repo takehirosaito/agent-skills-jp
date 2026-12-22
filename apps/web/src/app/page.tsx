@@ -25,7 +25,7 @@ import { skillCountText } from "@/lib/site-copy";
 import { GUIDE_LINKS, JOB_GUIDES } from "@/lib/guide";
 import { HOME_TOPIC_SLUGS, TOPICS, getTopic } from "@/lib/topics";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 /** 検索窓の下に出す、検索の例 */
 const SEARCH_EXAMPLES = ["PDF", "Excel", "議事録", "スライド", "楽天", "SEO", "コードレビュー", "MCP"];

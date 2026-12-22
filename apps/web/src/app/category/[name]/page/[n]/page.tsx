@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CategoryListing, categoryMetadata } from "@/components/CategoryListing";
 
-// 2ページ目以降。最初に開かれたときに作り、そのあとは5分おきに作り直す
-export const revalidate = 300;
+// 2ページ目以降。最初に開かれたときに作り、そのあとは1時間おきに作り直す
+export const revalidate = 3600;
 
 type Params = Promise<{ name: string; n: string }>;
 

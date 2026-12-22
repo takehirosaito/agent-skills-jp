@@ -273,13 +273,22 @@ export async function getAlselEcSkills(): Promise<Skill[]> {
   }
 }
 
-export async function getSkillBySlug(slug: string) {
+/**
+ * スキルページ用。無いときは null、検索エンジンに届かないときは例外のまま返す。
+ * スキルページは CDN に 1 日おぼえさせるので、一時的な不調を「404」としておぼえてしまわないように、
+ * 「無い」と「取れなかった」を分ける（例外は 500 になり、CDN はおぼえない）。
+ */
+export async function getSkillBySlugOrThrow(slug: string): Promise<Skill | null> {
+  const res = await index.search("", {
+    filter: [`slug = "${slug.replace(/"/g, '\\"')}"`, ...EXCLUDE_HIDDEN],
+    limit: 1,
+  });
+  return (res.hits[0] as unknown as Skill) ?? null;
+}
+
+export async function getSkillBySlug(slug: string): Promise<Skill | null> {
   try {
-    const res = await index.search("", {
-      filter: [`slug = "${slug.replace(/"/g, '\\"')}"`, ...EXCLUDE_HIDDEN],
-      limit: 1,
-    });
-    return (res.hits[0] as unknown as Skill) ?? null;
+    return await getSkillBySlugOrThrow(slug);
   } catch {
     return null;
   }
@@ -1031,7 +1040,7 @@ async function computeTopicSkills(
   };
 }
 
-// 全件を読んで選ぶので、結果を1日おぼえておく（ページは5分おきに作り直されるため）。
+// 全件を読んで選ぶので、結果を1日おぼえておく（ページは1時間おきに作り直されるため）。
 // 引数（slug・件数）ごとに別々におぼえる。失敗は例外のまま返し、失敗した結果はおぼえない。
 const topicSkillsCached = unstable_cache(computeTopicSkills, ["topic-skills-v1"], {
   revalidate: 86400,
@@ -1050,7 +1059,7 @@ async function countTopics(): Promise<Record<string, number>> {
   return out;
 }
 
-// 件数は全件を読んで数えるので、結果を1日おぼえておく（トップページは5分おきに作り直すため）。
+// 件数は全件を読んで数えるので、結果を1日おぼえておく（トップページは1時間おきに作り直すため）。
 // 失敗したときは例外のまま返し、失敗した結果はおぼえない。
 const countTopicsCached = unstable_cache(countTopics, ["topic-counts-v1"], {
   revalidate: 86400,

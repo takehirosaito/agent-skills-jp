@@ -7,7 +7,7 @@ import { SITE_NAME, canonical } from "@/lib/seo";
 import { breadcrumbJsonLd } from "@/lib/guide";
 import { JsonLd } from "@/components/JsonLd";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // カテゴリ数は定義から数える（手で書いた数が実際とずれないように）
 const CATEGORY_COUNT = Object.keys(CATEGORY_LABELS).length;

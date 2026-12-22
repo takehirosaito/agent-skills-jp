@@ -3,7 +3,7 @@ import { getStats } from "@/lib/meilisearch";
 import { SITE_NAME, canonical } from "@/lib/seo";
 import { skillCountText } from "@/lib/site-copy";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
