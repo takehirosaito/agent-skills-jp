@@ -13,7 +13,7 @@ import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { alselEcTitle } from "@/lib/site-copy";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // 「◯選」「◯スキル」は実数で出す（件数は検索サーバーから取る）
 export async function generateMetadata(): Promise<Metadata> {

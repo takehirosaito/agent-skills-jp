@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
-  getSkillBySlug,
+  getSkillBySlugOrThrow,
   getRelatedSkills,
   CATEGORY_LABELS,
 } from "@/lib/meilisearch";
@@ -30,7 +30,9 @@ import { breadcrumbJsonLd as buildBreadcrumbJsonLd } from "@/lib/guide";
 import { topicsForSkill } from "@/lib/topics";
 import { Star } from "lucide-react";
 
-export const revalidate = 86400;
+// このページは毎回サーバーで作る（ISR にはしない）。使い回しは CDN に任せていて、
+// 時間は next.config.ts の headers（Vercel-CDN-Cache-Control）で決めている。
+// ISR にすると 1.8 万ページ分の書き込みに課金され、毎回作るより高くつく。
 
 type Params = Promise<{ slug: string }>;
 
@@ -40,7 +42,7 @@ export async function generateMetadata({
   params: Params;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const skill = await getSkillBySlug(slug);
+  const skill = await getSkillBySlugOrThrow(slug);
   if (!skill) {
     // layout の template が " | Agent Skills by ALSEL" を付ける
     return { title: "Not Found" };
@@ -321,7 +323,7 @@ function EcResource({ slug }: { slug: string }) {
 
 export default async function SkillPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const skill = await getSkillBySlug(slug);
+  const skill = await getSkillBySlugOrThrow(slug);
   if (!skill) notFound();
   const { related, sameCategory } = await getRelatedSkills(skill, 6);
   // ALSEL 独自スキルは GitHub に原本リポジトリを持たないので、

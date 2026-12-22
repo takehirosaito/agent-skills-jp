@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { CategoryListing, categoryMetadata } from "@/components/CategoryListing";
 import { CATEGORY_LABELS } from "@/lib/meilisearch";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 type Params = Promise<{ name: string }>;
 

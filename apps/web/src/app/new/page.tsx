@@ -3,7 +3,7 @@ import { getNewSkills } from "@/lib/meilisearch";
 import { NewSkillsView } from "@/components/NewSkillsView";
 import { SITE_NAME, canonical } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 const TITLE = "新着スキル（ALSEL独自）";
 const DESCRIPTION =

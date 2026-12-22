@@ -17,6 +17,20 @@ const nextConfig: NextConfig = {
         missing: [{ type: "host", value: CANONICAL_HOST_PATTERN }],
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // スキルのページは CDN に 1 日おぼえさせる（関数を毎回動かさない）。
+      // - ページ自身は Cache-Control: no-store を返すが、Vercel の CDN はこちらを優先する。ブラウザには渡らない。
+      // - 画面遷移用のデータ（rsc ヘッダー付き）は中身が違うので対象にしない。
+      // - デプロイすると全部消える。スキルを消した・隠したときにすぐ反映したければ、デプロイし直す。
+      {
+        source: "/skill/:slug",
+        missing: [{ type: "header", key: "rsc" }],
+        headers: [
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "public, s-maxage=86400, stale-while-revalidate=3600",
+          },
+        ],
+      },
     ];
   },
   // 本番デプロイに正規のホスト以外（agent-skills-jp.vercel.app など）で来たものは、正規のホストへ 301。

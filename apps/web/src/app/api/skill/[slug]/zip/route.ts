@@ -12,6 +12,7 @@ import JSZip from "jszip";
 import { track } from "@vercel/analytics/server";
 import { getSkillBySlug } from "@/lib/meilisearch";
 import { classifyLicense } from "@/lib/license";
+import { shouldCountDownload } from "@/lib/downloadCount";
 
 export const runtime = "nodejs";
 
@@ -70,7 +71,7 @@ async function loadLocalSkillDir(slug: string): Promise<Record<string, string> |
 }
 
 export async function GET(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
@@ -118,11 +119,13 @@ export async function GET(
 
   // ダウンロード計測（サーバーサイドVercel Analytics）。失敗してもDLは続行。
   try {
-    await track("skill_download", {
-      slug,
-      type: "zip",
-      source: localDir ? "local" : "meilisearch",
-    });
+    if (shouldCountDownload(req.headers)) {
+      await track("skill_download", {
+        slug,
+        type: "zip",
+        source: localDir ? "local" : "meilisearch",
+      });
+    }
   } catch {
     // analytics失敗時はDLを止めない
   }

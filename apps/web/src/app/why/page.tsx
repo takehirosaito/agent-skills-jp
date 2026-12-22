@@ -5,7 +5,7 @@ import { SITE_NAME, SITE_URL, canonical } from "@/lib/seo";
 import { JsonLd } from "@/components/JsonLd";
 import { skillCountText } from "@/lib/site-copy";
 
-export const revalidate = 300;
+export const revalidate = 3600;
 
 // 2026-05-17 時点の実数値。PageSpeed Insights (モバイル) 計測。
 const PAGESPEED_PERFORMANCE = 99;

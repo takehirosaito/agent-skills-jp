@@ -33,7 +33,9 @@ const HEADER_NAV = [
 const GA_ID = process.env.VERCEL_ENV === "preview" ? undefined : process.env.NEXT_PUBLIC_GA_ID;
 const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 
-export const revalidate = 300;
+// ここの値は全ページの上限になる（ページ側で 86400 と書いても、短いほうが使われる）。
+// 300 秒だと、巡回が続くあいだ全ページが 5 分おきに作り直され、ISR の書き込みに課金される。
+export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
   const stats = await getStats();
