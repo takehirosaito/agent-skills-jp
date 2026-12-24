@@ -39,7 +39,7 @@ export default function SubmitPage() {
       </ol>
 
       <a
-        href="https://github.com/agent-skills-jp/agent-skills-jp/issues/new?title=%5Bsubmit%5D&body=%23%23%20%E3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AAURL%0A%0A%23%23%20%E3%82%B9%E3%82%AD%E3%83%AB%E5%90%8D%0A%0A%23%23%20%E4%BD%9C%E8%80%85%0A%0A%23%23%20%E4%B8%80%E8%A8%80"
+        href="https://github.com/takehirosaito/agent-skills-jp/issues/new?title=%5Bsubmit%5D&body=%23%23%20%E3%83%AA%E3%83%9D%E3%82%B8%E3%83%88%E3%83%AAURL%0A%0A%23%23%20%E3%82%B9%E3%82%AD%E3%83%AB%E5%90%8D%0A%0A%23%23%20%E4%BD%9C%E8%80%85%0A%0A%23%23%20%E4%B8%80%E8%A8%80"
         target="_blank"
         rel="noopener"
         className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
