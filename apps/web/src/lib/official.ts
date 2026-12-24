@@ -4,10 +4,11 @@
 // ＝「ツールを作っている会社自身の GitHub アカウントが公開しているリポジトリのスキルか」だけを出す。
 // 判定はリポジトリの持ち主（repo_name の "/" の前）だけで行う。
 
-export type OfficialKey = "anthropic" | "openai" | "google";
+export type OfficialKey = "anthropic" | "openai" | "google" | "taskade";
 
 const OWNERS: Record<OfficialKey, string[]> = {
   anthropic: ["anthropics", "anthropic-experimental"],
+  taskade: ["taskade"],
   openai: ["openai"],
   google: ["google", "google-gemini", "google-deepmind", "googleapis", "google-labs-code"],
 };
@@ -20,6 +21,7 @@ const OWNER_TO_KEY = new Map<string, OfficialKey>(
 
 export const OFFICIAL_LABELS: Record<OfficialKey, string> = {
   anthropic: "Anthropic 公式",
+  taskade: "Taskade 公式",
   openai: "OpenAI 公式",
   google: "Google 公式",
 };
